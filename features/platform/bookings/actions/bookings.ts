@@ -23,11 +23,15 @@ export async function findOperatorBooking(idempotencyKey: string) {
   const data = await platformQuery<{ operatorBookingByKey: any }>(`query($idempotencyKey:String!){ operatorBookingByKey(idempotencyKey:$idempotencyKey) }`, { idempotencyKey })
   return data?.operatorBookingByKey?.found ? (data.operatorBookingByKey as { bookingRef: string; guestName: string; totalCents: number; seats: number }) : null
 }
-export async function getBookings(status: string | null) {
-  const where = status ? { status: { equals: status } } : {}
+export async function getBookings(status: string | null, search = '') {
+  const q = search.trim().slice(0, 100)
+  const where = {
+    ...(status ? { status: { equals: status } } : {}),
+    ...(q ? { OR: [{ guestName: { contains: q, mode: 'insensitive' } }, { bookingRef: { contains: q, mode: 'insensitive' } }, { guestEmail: { contains: q, mode: 'insensitive' } }] } : {}),
+  }
   const data = await platformQuery<{ bookings: any[]; bookingsCount: number }>(
     `query($where:BookingWhereInput!){ bookings(where:$where, take:100, orderBy:[{createdAt:desc}]){ id bookingRef status guestName guestEmail source totalCents refundedCents currencyCode seats departure{ startAt tour{ name } } } bookingsCount(where:$where) }`, { where })
-  return data || { bookings: [], bookingsCount: 0 }
+  return data || { bookings: [] as any[], bookingsCount: 0 }
 }
 export async function getStatusCounts(statuses: string[]) {
   const query = `query{ ${statuses.map((s) => `${s}: bookingsCount(where:{status:{equals:${s}}})`).join(' ')} all: bookingsCount }`

@@ -14,7 +14,7 @@ import { STATUSES } from '../statuses'
 import { MoveBooking } from './MoveBooking'
 import { ChangeParty } from './ChangeParty'
 
-export function BookingsClient({ rows, counts, active, thresholdCents, canRefund }: { rows: any[]; counts: Record<string, number>; active: string | null; thresholdCents: number; canRefund: boolean }) {
+export function BookingsClient({ rows, total, search, counts, active, thresholdCents, canRefund }: { rows: any[]; total: number; search: string; counts: Record<string, number>; active: string | null; thresholdCents: number; canRefund: boolean }) {
   const router = useRouter()
   const [error, setError] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
@@ -24,6 +24,11 @@ export function BookingsClient({ rows, counts, active, thresholdCents, canRefund
   const [linkReason, setLinkReason] = React.useState('')
   const [resetting, setResetting] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
+  // Show a page at a time: a phone should not have to scroll through every booking to reach the end of the list.
+  const PAGE = 20
+  const [shown, setShown] = React.useState(PAGE)
+  const visible = rows.slice(0, shown)
+  const tabHref = (s: string | null) => { const p = new URLSearchParams(); if (s) p.set('status', s); if (search) p.set('q', search); const qs = p.toString(); return `/dashboard/platform/bookings${qs ? `?${qs}` : ''}` }
   const resetLink = async (b: any) => {
     setError(null); setNotice(null); setNewLink(null); setCopied(false); setResetting(b.id)
     try {
@@ -52,7 +57,7 @@ export function BookingsClient({ rows, counts, active, thresholdCents, canRefund
     <div className="space-y-3 p-4">
       <div className="overflow-x-auto"><div role="tablist" className="inline-flex gap-1 rounded-lg bg-muted p-1">
         {[null, ...STATUSES].map((s) => (
-          <Link key={s || 'all'} role="tab" aria-selected={active === s} href={s ? `/dashboard/platform/bookings?status=${s}` : '/dashboard/platform/bookings'} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${active === s ? 'bg-background shadow-sm' : 'text-muted-foreground'}`}>
+          <Link key={s || 'all'} role="tab" aria-selected={active === s} href={tabHref(s)} className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm ${active === s ? 'bg-background shadow-sm' : 'text-muted-foreground'}`}>
             {s ? s.replaceAll('_', ' ') : 'all'} <span className="font-mono">{counts[s || 'all'] ?? 0}</span>
           </Link>
         ))}
@@ -67,8 +72,14 @@ export function BookingsClient({ rows, counts, active, thresholdCents, canRefund
           <Button size="sm" variant="outline" onClick={copyLink}>{copied ? 'Copied' : 'Copy link'}</Button>
         </div>
       )}
+      <form action="/dashboard/platform/bookings" className="flex max-w-xl gap-2" role="search">
+        {active && <input type="hidden" name="status" value={active} />}
+        <Input type="search" name="q" aria-label="Search bookings" placeholder="Search by guest, booking code or email" defaultValue={search} />
+        <Button type="submit" variant="outline" className="h-11 shrink-0">Search</Button>
+      </form>
+      {search && <p className="text-sm text-muted-foreground">{total} {total === 1 ? 'booking matches' : 'bookings match'} “{search}”. <Link className="underline" href={active ? `/dashboard/platform/bookings?status=${active}` : '/dashboard/platform/bookings'}>Clear search</Link></p>}
       <ul className="space-y-2">
-        {rows.map((b) => (
+        {visible.map((b) => (
           <li key={b.id} className="rounded-xl border p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0"><p className="truncate text-sm font-semibold">{b.guestName} <span className="font-mono text-muted-foreground">{b.bookingRef}</span></p><p className="truncate text-sm text-muted-foreground">{b.departure?.tour?.name} · {b.departure && `${dayIn(b.departure.startAt)} ${timeIn(b.departure.startAt)}`}</p></div>
@@ -109,8 +120,15 @@ export function BookingsClient({ rows, counts, active, thresholdCents, canRefund
             </div>
           </li>
         ))}
-        {!rows.length && <li className="text-sm text-muted-foreground">No bookings.</li>}
+        {!rows.length && <li className="text-sm text-muted-foreground">{search ? 'No bookings match that search.' : 'No bookings.'}</li>}
       </ul>
+      {rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+          <span>Showing {visible.length} of {total}, newest first.</span>
+          {shown < rows.length && <Button variant="outline" className="h-11" onClick={() => setShown((n) => n + PAGE)}>Show more</Button>}
+          {shown >= rows.length && rows.length < total && <span>Search to find an older booking.</span>}
+        </div>
+      )}
     </div>
   )
 }
