@@ -29,7 +29,7 @@ export function WaitlistEntryView() {
   }, [load])
 
   if (link === undefined) return <p className="text-sm text-muted-foreground">Loading…</p>
-  if (link === null) return <div className="space-y-3"><h1 className="text-2xl font-extrabold tracking-tight">Your waitlist place</h1><p className="text-sm">This page needs the private link you got when you joined the waitlist. <Link className="underline" href="/">See tours</Link>.</p></div>
+  if (link === null) return <div className="space-y-3"><h1 className="text-2xl font-extrabold tracking-tight">Your waitlist place</h1><p className="text-sm">This page needs the private link you got when you joined the waitlist. <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/">See tours</Link>.</p></div>
   if (!e) return error ? <p className="text-sm text-rose-700" role="alert">{error}</p> : <p className="text-sm text-muted-foreground">Loading…</p>
 
   const book = async () => {

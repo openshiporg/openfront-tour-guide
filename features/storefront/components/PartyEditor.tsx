@@ -23,8 +23,8 @@ export function PartyEditor({ people, tickets, money, onChange }: { people: Part
       <fieldset className="space-y-1">
         <legend className="text-sm font-medium">Who is coming</legend>
         {people.map((p) => (
-          <label key={p.id} className="flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm">
-            <input type="checkbox" checked={keep.includes(p.id)} disabled={p.checkedIn} onChange={() => toggle(p.id)} aria-label={`Keep ${p.fullName}`} />
+          <label key={p.id} className="flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm min-h-11">
+            <input type="checkbox" className="size-5 shrink-0 accent-[#0f4a2f]" checked={keep.includes(p.id)} disabled={p.checkedIn} onChange={() => toggle(p.id)} aria-label={`Keep ${p.fullName}`} />
             <span className="min-w-0 flex-1 truncate">{p.fullName}</span>
             {p.ticket && <span className="shrink-0 text-muted-foreground">{p.ticket}</span>}
             {p.checkedIn && <span className="shrink-0 text-xs text-[#0b2e1f]/65">Checked in</span>}
@@ -33,7 +33,7 @@ export function PartyEditor({ people, tickets, money, onChange }: { people: Part
       </fieldset>
       {add.map((a, i) => (
         <div key={i} className="space-y-2 rounded-lg border p-3" data-added-person>
-          <select aria-label="Ticket" className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={a.ticketTypeId} onChange={(e) => set(i, { ticketTypeId: e.target.value })}>
+          <select aria-label="Ticket" className="h-11 w-full rounded-md border bg-background px-3 text-base" value={a.ticketTypeId} onChange={(e) => set(i, { ticketTypeId: e.target.value })}>
             {tickets.map((t) => <option key={t.id} value={t.id}>{t.name} · {money(t.unitPriceCents)}</option>)}
           </select>
           <div className="grid grid-cols-[1fr_5rem] gap-2">
