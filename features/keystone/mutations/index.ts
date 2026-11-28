@@ -17,10 +17,18 @@ import { issueGiftCard, voidGiftCard, revealGiftCardCode, giftCardBoard, giftCar
 import { joinWaitlist, addToWaitlist, waitlistStatus, claimWaitlistOffer, leaveWaitlist, withdrawWaitlistEntry, bookWaitlistOffer, waitlistBoard } from './tour-waitlist';
 import { departuresInRange, departureManifest } from './tour-manifest';
 import updateActiveUser from './updateActiveUser';
+import { userFacingError } from '../lib/tour-command';
 import { transitionGuidePayout, transitionChannelStatement } from './tour-settlement';
 import { pricingRuleBoard, savePricingRule, removePricingRule } from './tour-pricing-rules';
 
 const graphql = String.raw;
+
+// A refusal written for the person ("Booking not found", "Hold expired; choose seats again") is thrown as a plain Error, which
+// Keystone masks as "Unexpected error.". Give exactly those a user-facing code. Subclasses (TypeError, Prisma and payment
+// provider errors) are not ours to show and stay masked.
+const worded = <T extends Record<string, any>>(resolvers: T): T => Object.fromEntries(Object.entries(resolvers).map(([name, resolve]) => [name, typeof resolve !== 'function' ? resolve : async (...args: any[]) => {
+  try { return await resolve(...args); } catch (error: any) { throw error?.constructor === Error && !/_SECRET|process\.env/.test(error.message) ? userFacingError(error) : error; }
+}])) as T;
 
 
 export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
@@ -155,8 +163,8 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
       }
     ` + storeLogoTypeDefs,
     resolvers: {
-      Query: { pricingRuleBoard, storeLogo, giftCardBoard, giftCardBalance, partyChangeQuote, bookingParty, bookingPartyQuote, waitlistStatus, waitlistBoard, manageBooking, bookingMoveOptions, myDepartures, pickupSheet, dayPickupSheet, salesReport, operatorBookingByKey, weatherCancellations, participantWaiver, redirectToInit, departuresInRange, departureManifest, waiverForToken, checkoutHold, bookingRefExists, operatorName: async (_r: any, _a: any, c: any) => (await c.sudo().query.StoreSettings.findMany({ take: 1, query: 'name' }))[0]?.name || null, tourTotal: async (_r: any, _a: any, c: any) => c.session?.itemId ? c.sudo().query.Tour.count({}) : 0, isGuide: async (_r: any, _a: any, c: any) => c.session?.itemId ? !!(await c.prisma.guide.findUnique({ where: { userId: c.session.itemId }, select: { id: true } })) : false, toursOnSale, tourAvailability, lookupBooking },
-      Mutation: {
+      Query: worded({ pricingRuleBoard, storeLogo, giftCardBoard, giftCardBalance, partyChangeQuote, bookingParty, bookingPartyQuote, waitlistStatus, waitlistBoard, manageBooking, bookingMoveOptions, myDepartures, pickupSheet, dayPickupSheet, salesReport, operatorBookingByKey, weatherCancellations, participantWaiver, redirectToInit, departuresInRange, departureManifest, waiverForToken, checkoutHold, bookingRefExists, operatorName: async (_r: any, _a: any, c: any) => (await c.sudo().query.StoreSettings.findMany({ take: 1, query: 'name' }))[0]?.name || null, tourTotal: async (_r: any, _a: any, c: any) => c.session?.itemId ? c.sudo().query.Tour.count({}) : 0, isGuide: async (_r: any, _a: any, c: any) => c.session?.itemId ? !!(await c.prisma.guide.findUnique({ where: { userId: c.session.itemId }, select: { id: true } })) : false, toursOnSale, tourAvailability, lookupBooking }),
+      Mutation: worded({
         createDepartureHold, startBookingCheckout, completeBookingCheckout, cancelMyBooking, cancelManagedBooking, rescheduleManagedBooking, signWaiver, rebookWithCredit,
         generateDepartures, assignGuide, respondToAssignment, assignResource, unassignResource, resizeDeparture, checkInParticipant, markNoShow, undoNoShow, syncOfflineCheckIns, resetGuestLink, moveBooking,
         transitionGuidePayout, transitionChannelStatement, savePricingRule, removePricingRule,
@@ -164,7 +172,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         issueGiftCard, voidGiftCard, revealGiftCardCode,
         joinWaitlist, addToWaitlist, claimWaitlistOffer, leaveWaitlist, withdrawWaitlistEntry, bookWaitlistOffer,
         cancelDeparture, captureWaiverOnSite, exportSalesCsv, weatherCancelDeparture, rebookWeatherBooking, closeDeparture, createChannelBooking, refundBooking, requestRefundApproval, approveRefund, generateChannelStatement, sweepDepartures, ensureTourOnboardingRecord, seedTourActivity, updateActiveUser,
-      },
+      }),
     },
   });
 }
