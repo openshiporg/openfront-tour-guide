@@ -501,6 +501,22 @@ export async function signWaiver(_r: any, args: any, context: any) {
   });
 }
 
+// Abandoned checkouts lapse without anyone pressing a button: the server runs this every few minutes (see context.ts). Each
+// departure is handled in its own short transaction under the departure lock, the same way a new hold or the daily check does it.
+export async function lapseStaleHolds(prisma: any) {
+  const stale = await prisma.inventoryHold.findMany({ where: { status: 'active', expiresAt: { lte: new Date() } }, select: { departureId: true }, distinct: ['departureId'], take: 200 });
+  let lapsed = 0;
+  for (const departureId of stale.map((h: any) => h.departureId).sort()) {
+    lapsed += await prisma.$transaction(async (tx: any) => {
+      await lockTransactionKey(tx, `departure:${departureId}`);
+      const n = await expireStaleHolds(tx, departureId);
+      if (n) { await promoteWaitlist(tx, departureId, null); await audit(tx, null, 'holds.lapsed', 'Departure', departureId, null, { lapsedHolds: n }); }
+      return n;
+    }, { timeout: 20000 });
+  }
+  return lapsed;
+}
+
 // T-24h sweep and cutoff closing. Creates an operator task; it never cancels.
 export async function sweepDepartures(_r: any, args: any, context: any) {
   const user = await authorize(context, 'canManageDepartures');
