@@ -63,7 +63,7 @@ function BookOffer({ row, onDone }: { row: any; onDone: (m: Msg) => void }) {
       <PopoverTrigger asChild><Button size="sm">Book for cash</Button></PopoverTrigger>
       <PopoverContent className="w-72 space-y-2">
         <p className="text-sm text-muted-foreground">Books the {row.seats} held seat{row.seats === 1 ? '' : 's'} at the held price. Cash collected in person.</p>
-        <label className="block text-sm">Participants (one per line)<textarea aria-label="Participants" className="mt-1 w-full rounded-md border bg-background p-2 text-sm" rows={Math.min(6, row.seats + 1)} value={names} onChange={(e) => setNames(e.target.value)} /></label>
+        <label className="block text-sm">Participants (one per line)<textarea aria-label="Participants" className="mt-1 w-full rounded-md border bg-background p-2 text-base md:text-sm" rows={Math.min(6, row.seats + 1)} value={names} onChange={(e) => setNames(e.target.value)} /></label>
         <Button size="sm" className="w-full" disabled={busy || list.length !== row.seats} onClick={book}>{busy ? 'Booking…' : `Book ${row.seats} seat${row.seats === 1 ? '' : 's'}`}</Button>
       </PopoverContent>
     </Popover>

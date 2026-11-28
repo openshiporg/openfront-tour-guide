@@ -8,7 +8,7 @@ import { dayIn, money, timeIn } from '../../lib/format'
 import { refundAction, requestApprovalAction } from '../../bookings/actions/bookings'
 import { weatherRebookAction } from '../actions/weather'
 
-const field = 'h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm'
+const field = 'h-11 w-full min-w-0 rounded-md border bg-background px-2 text-base md:h-9 md:text-sm'
 
 // One row per guest still waiting for a choice. Rebook moves them to another departure of the same tour at the price they paid.
 // Full refund uses the normal refund path, so a refund over the threshold files an approval request and waits for a second manager.

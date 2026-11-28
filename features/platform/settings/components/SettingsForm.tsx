@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { saveOperatorSettings, type OperatorSettings } from '../actions/settings'
 
-const field = 'h-11 w-full min-w-0 rounded-md border bg-background px-3 text-sm'
+const field = 'h-11 w-full min-w-0 rounded-md border bg-background px-3 text-base md:text-sm'
 
 export function SettingsForm({ settings }: { settings: OperatorSettings }) {
   const router = useRouter()

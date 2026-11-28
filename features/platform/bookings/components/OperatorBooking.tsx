@@ -47,7 +47,7 @@ export function OperatorBooking({ departures, channels }: { departures: any[]; c
       <Input aria-label="Lead email" placeholder="Lead email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
       <Input aria-label="Lead phone" placeholder="Lead phone" value={phone} onChange={e => setPhone(e.target.value)} />
       <Input aria-label="Participant ages" placeholder="Ages, comma separated" value={ages} onChange={e => setAges(e.target.value)} />
-      <label className="text-sm">Participants (one per line)<textarea className="mt-1 w-full rounded-md border bg-background p-2 text-sm" required value={names} onChange={e => setNames(e.target.value)} /></label>
+      <label className="text-sm">Participants (one per line)<textarea className="mt-1 w-full rounded-md border bg-background p-2 text-base md:text-sm" required value={names} onChange={e => setNames(e.target.value)} /></label>
       <div className="space-y-2"><p className="text-sm">Cash collected in person. Channel-collected bookings are invoiced to the reseller. No card charge is made.</p><Button disabled={busy || !ticketId || (source === 'reseller' && !channelId)}>{busy ? 'Booking…' : 'Confirm booking'}</Button></div>
       {message && <p role="status" className="break-words text-sm md:col-span-2">{message}</p>}
     </form>

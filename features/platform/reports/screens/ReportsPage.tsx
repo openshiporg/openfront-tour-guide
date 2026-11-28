@@ -6,7 +6,7 @@ import { ExportCsv } from '../components/ExportCsv'
 import { loadOperatorZone } from '@/features/platform/lib/operator-zone'
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/
-const field = 'h-9 w-full min-w-0 rounded-md border bg-background px-2 text-sm'
+const field = 'h-11 w-full min-w-0 rounded-md border bg-background px-2 text-base md:h-9 md:text-sm'
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || ''
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 

@@ -7,7 +7,7 @@ import { money } from '../../lib/format'
 import { removePricingRuleAction, savePricingRuleAction, type Rule, type TourRow } from '../actions/pricing'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const field = 'h-11 w-full min-w-0 rounded-md border bg-background px-3 text-sm'
+const field = 'h-11 w-full min-w-0 rounded-md border bg-background px-3 text-base md:text-sm'
 type Msg = { kind: 'ok' | 'error'; text: string } | null
 const pct = (bps: number) => `${bps > 0 ? '+' : ''}${(bps / 100).toFixed(bps % 100 === 0 ? 0 : 2)}%`
 const cents = (v: string) => Math.round(Number(v.replace(/[^0-9.]/g, '')) * 100)
