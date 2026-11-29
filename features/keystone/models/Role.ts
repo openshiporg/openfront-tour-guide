@@ -13,6 +13,8 @@ export const Role = list({
     },
   },
   ui: {
+    // Roles are an owner's tool: staff who cannot manage roles do not get the list in their menu or on their home page.
+    isHidden: args => !permissions.canManageRoles(args),
     hideCreate: args => !permissions.canManageRoles(args),
     hideDelete: args => !permissions.canManageRoles(args),
     listView: {
