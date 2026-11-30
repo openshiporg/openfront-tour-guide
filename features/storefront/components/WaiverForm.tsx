@@ -21,10 +21,10 @@ export function WaiverForm({ token, waiver }: { token: string; waiver: any }) {
       <h1 className="text-2xl font-extrabold tracking-tight">{waiver.name}</h1>
       <p className="text-sm text-muted-foreground">{waiver.tourName} · {waiver.participantName} · version {waiver.version}</p>
       <p className="whitespace-pre-wrap rounded-lg border p-3 text-sm">{waiver.text}</p>
-      <label className="flex items-center gap-2 text-sm"><Checkbox checked={guardian} onCheckedChange={(v) => setGuardian(v === true)} />Signing as parent or guardian</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><Checkbox className="size-6" checked={guardian} onCheckedChange={(v) => setGuardian(v === true)} />Signing as parent or guardian</label>
       {guardian && <Input placeholder="Minor's full name" value={minor} onChange={(e) => setMinor(e.target.value)} />}
       <Input placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} />
-      <label className="flex items-center gap-2 text-sm"><Checkbox checked={agree} onCheckedChange={(v) => setAgree(v === true)} />I have read and agree</label>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><Checkbox className="size-6" checked={agree} onCheckedChange={(v) => setAgree(v === true)} />I have read and agree</label>
       {error && <p className="text-sm text-rose-700">{error}</p>}
       <Button className="h-11" disabled={!name || !agree || (guardian && !minor)} onClick={submit}>Sign</Button>
     </div>

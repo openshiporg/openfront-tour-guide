@@ -10,7 +10,7 @@ import { completeCheckout, giftCardBalance, startCheckout } from '../lib/data'
 import { money, when } from '../lib/format'
 
 function Pay({ bookingRef, email, onError }: { bookingRef: string; email: string; onError: (m: string) => void }) {
-  const stripe = useStripe(); const elements = useElements(); const router = useRouter()
+  const stripe = useStripe(); const elements = useElements()
   const [busy, setBusy] = React.useState(false)
   const pay = async () => {
     if (!stripe || !elements) return
@@ -21,7 +21,8 @@ function Pay({ bookingRef, email, onError }: { bookingRef: string; email: string
     setBusy(false)
     sessionStorage.setItem('tg_email', email)
     if (!done.ok) return onError(done.error)
-    router.push(`/bookings/${bookingRef}`)
+    // A full page load, so the card form and its background requests do not follow the guest onto the confirmation page.
+    window.location.assign(`/bookings/${bookingRef}`)
   }
   return <div className="space-y-3"><PaymentElement options={{ paymentMethodOrder: ['card'], layout: { type: 'accordion', defaultCollapsed: false, radios: false, spacedAccordionItems: false }, wallets: { applePay: 'never', googlePay: 'never', link: 'never' } }} /><Button className="h-11 w-full" disabled={busy || !stripe} onClick={pay}>Pay</Button></div>
 }
@@ -55,6 +56,8 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
 
   // Names the first guest field that is blank (a name, or an age when the ticket has an age limit) or out of range and moves focus to it, instead of the server's generic refusal.
   const missingGuest = () => {
+    if (!lead.name.trim()) return { id: 'lead-name', message: 'Enter the full name of the person booking.' }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email.trim())) return { id: 'lead-email', message: 'Enter a valid email address, like name@example.com. Your booking code is sent there.' }
     for (let i = 0; i < people.length; i++) {
       const p = people[i]
       if (!(names[i] || (i === 0 ? lead.name : '')).trim()) return { id: `guest-${i}-name`, message: `Enter guest ${i + 1}'s name.` }
@@ -92,8 +95,8 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
       {!checkout ? (
         <div className="space-y-3">
           <h2 className="text-base font-bold">Who is booking</h2>
-          <Input aria-label="Full name" autoComplete="name" placeholder="Full name" value={lead.name} onChange={(e) => setLead({ ...lead, name: e.target.value })} />
-          <Input aria-label="Email" type="email" autoComplete="email" placeholder="Email" value={lead.email} onChange={(e) => setLead({ ...lead, email: e.target.value })} />
+          <Input id="lead-name" aria-invalid={/full name of the person/.test(error) || undefined} aria-label="Full name" autoComplete="name" placeholder="Full name" value={lead.name} onChange={(e) => setLead({ ...lead, name: e.target.value })} />
+          <Input id="lead-email" aria-invalid={/valid email/.test(error) || undefined} aria-label="Email" type="email" autoComplete="email" placeholder="Email" value={lead.email} onChange={(e) => setLead({ ...lead, email: e.target.value })} />
           <Input aria-label="Phone" type="tel" autoComplete="tel" placeholder="Phone" value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value })} />
           <h2 className="pt-2 text-base font-bold">Guests</h2>
           {people.map((p, i) => (

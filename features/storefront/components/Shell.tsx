@@ -11,7 +11,7 @@ export async function Shell({ children }: { children: React.ReactNode }) {
         <header className="flex flex-wrap items-center justify-between gap-x-6 px-5 py-3">
           <Link href="/" className="flex min-h-11 items-center gap-2 text-base font-bold tracking-tight"><StoreLogoMark />{name}</Link>
           <nav className="flex gap-6 text-sm font-medium">
-            <Link className="flex min-h-11 items-center hover:underline hover:underline-offset-4" href="/#tours">Tours</Link>
+            <Link className="-mx-2 flex min-h-11 min-w-11 items-center justify-center px-2 hover:underline hover:underline-offset-4" href="/#tours">Tours</Link>
             <Link className="flex min-h-11 items-center hover:underline hover:underline-offset-4" href="/lookup">Find booking</Link>
           </nav>
         </header>
