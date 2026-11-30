@@ -3,6 +3,7 @@ import { Logo } from "../../components/Logo";
 import { SignInForm } from "./SignInForm";
 import Link from "next/link";
 import { publicSignUpsAllowed } from "../../lib/authFlow";
+import { getOperatorName } from "@/features/storefront/lib/data";
 
 type SignInPageProps = {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -19,7 +20,7 @@ export async function SignInPage({ searchParams }: SignInPageProps) {
     <main className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-sm">
         <div className="flex items-center space-x-1.5">
-          <Logo aria-hidden="true" />
+          <Logo aria-hidden="true" name={await getOperatorName()} />
         </div>
         <h1 className="mt-6 text-lg font-semibold text-foreground dark:text-foreground">
           Sign in to your account
@@ -40,7 +41,7 @@ export async function SignInPage({ searchParams }: SignInPageProps) {
           Forgot your password?
           <Link
             href="/dashboard/reset"
-            className="ml-1 font-medium text-primary hover:text-primary/90 dark:text-primary hover:dark:text-primary/90"
+            className="ml-1 inline-flex min-h-11 items-center font-medium text-primary hover:text-primary/90 dark:text-primary hover:dark:text-primary/90"
           >
             Reset password
           </Link>
