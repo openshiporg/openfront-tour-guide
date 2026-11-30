@@ -1,4 +1,4 @@
-import { text, integer, json, timestamp } from '@keystone-6/core/fields';
+import { text, integer, json, timestamp, checkbox } from '@keystone-6/core/fields';
 import { domainList, state, money, currency, rel } from './domainFields';
 export const InventoryHold = domainList('canManageBookings', { departure: rel('Departure.holds'), quantity: integer({ validation: { isRequired: true, min: 1 } }), expiresAt: timestamp({ validation: { isRequired: true }, isIndexed: true }), cartTokenHash: text({ access: { read: () => false }, isIndexed: true }), status: state(['active','converted','released','expired']), quote: json({ access: { read: () => false } }), booking: rel('Booking.hold') }, true);
 export const Booking = domainList('canManageBookings', {
@@ -7,6 +7,8 @@ export const Booking = domainList('canManageBookings', {
   subtotalCents: money(), addOnsCents: money(), discountCents: money(), taxCents: money(), feeCents: money(), totalCents: money(), channelCommissionCents: money(), refundedCents: money(), currencyCode: currency(), seats: integer({ defaultValue: 0, validation: { min: 0 } }),
   policySnapshot: json(), tourSnapshot: json(), paymentCollection: rel('PaymentCollection.booking'), payments: rel('Payment.order', true), refunds: rel('Refund.order', true),
   secretKey: text({ access: { read: () => false } }), specialRequests: text(), pickupLocation: text(), promoRedemptions: rel('PromoRedemption.booking', true), participants: rel('Participant.booking', true), lines: rel('BookingLine.booking', true), hold: rel('InventoryHold.booking'), statement: rel('ChannelStatement.bookings'), rebookCreditHash: text({ access: { read: () => false }, isIndexed: 'unique', db: { isNullable: true } }), creditUsedAt: timestamp(), manageTokenVersion: integer({ defaultValue: 0, validation: { min: 0 }, access: { read: () => false } }), partyChanges: rel('PartyChange.booking', true),
+  // Set only through archiveBooking (owner/manager). Archived bookings leave the staff booking lists; nothing else changes.
+  archived: checkbox({ defaultValue: false, access: { create: () => false, update: () => false }, ui: { description: 'Archived bookings are hidden from the staff booking lists. Payments, refunds and the audit trail are kept.', createView: { fieldMode: 'hidden' }, itemView: { fieldMode: 'read' } } }),
 }, true);
 export const BookingLine = domainList('canManageBookings', { booking: rel('Booking.lines'), name: text({ validation: { isRequired: true } }), unitPriceCents: money(), qty: integer({ validation: { min: 1, isRequired: true } }), seatsUsed: integer({ defaultValue: 1, validation: { min: 0 } }), kind: state(['ticket','addon']), feeCents: money(), taxCents: money(), totalCents: money(), currencyCode: currency(), catalogId: text() }, true);
 // A change to who is on a booking (party size or ticket mix) with its price difference. Command-only (tour-party-change.ts). A change that

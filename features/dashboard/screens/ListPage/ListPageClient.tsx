@@ -108,6 +108,10 @@ export function ListPageClient({
       whereConditions.push(filterWhere)
     }
 
+    // Archived bookings (test or junk, hidden by an owner or manager) stay out of the Bookings list.
+
+    if (list.key === 'Booking') whereConditions.push({ archived: { equals: false } })
+
     const where = whereConditions.length > 0 ? { AND: whereConditions } : {}
 
     return {

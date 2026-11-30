@@ -8,13 +8,13 @@ import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { StatusLabel } from '../../components/StatusLabel'
 import { dayIn, money, timeIn } from '../../lib/format'
-import { refundAction, requestApprovalAction, resetGuestLinkAction } from '../actions/bookings'
+import { archiveBookingAction, refundAction, requestApprovalAction, resetGuestLinkAction } from '../actions/bookings'
 
 import { STATUSES } from '../statuses'
 import { MoveBooking } from './MoveBooking'
 import { ChangeParty } from './ChangeParty'
 
-export function BookingsClient({ rows, total, search, counts, active, thresholdCents, canRefund }: { rows: any[]; total: number; search: string; counts: Record<string, number>; active: string | null; thresholdCents: number; canRefund: boolean }) {
+export function BookingsClient({ rows, total, search, counts, active, thresholdCents, canRefund, canArchive = false, showArchived = false }: { rows: any[]; total: number; search: string; counts: Record<string, number>; active: string | null; thresholdCents: number; canRefund: boolean; canArchive?: boolean; showArchived?: boolean }) {
   const router = useRouter()
   const [error, setError] = React.useState<string | null>(null)
   const [notice, setNotice] = React.useState<string | null>(null)
@@ -24,11 +24,21 @@ export function BookingsClient({ rows, total, search, counts, active, thresholdC
   const [linkReason, setLinkReason] = React.useState('')
   const [resetting, setResetting] = React.useState<string | null>(null)
   const [copied, setCopied] = React.useState(false)
+  const [archiveReason, setArchiveReason] = React.useState('')
+  const [archiving, setArchiving] = React.useState<string | null>(null)
+  // Owner/manager hide a test or junk booking from these lists, or bring it back. Payments and refunds are untouched.
+  const setArchived = async (b: any, archived: boolean) => {
+    setError(null); setNotice(null); setArchiving(b.id)
+    try {
+      const r: any = await archiveBookingAction(b.id, archived, archiveReason.trim())
+      if (r.success) { setArchiveReason(''); setNotice(`${b.bookingRef} ${archived ? 'archived. It no longer shows in the booking lists' : 'restored to the booking lists'}.`); router.refresh() } else setError(r.error || 'Could not archive the booking')
+    } catch { setError('Could not archive the booking') } finally { setArchiving(null) }
+  }
   // Show a page at a time: a phone should not have to scroll through every booking to reach the end of the list.
   const PAGE = 20
   const [shown, setShown] = React.useState(PAGE)
   const visible = rows.slice(0, shown)
-  const tabHref = (s: string | null) => { const p = new URLSearchParams(); if (s) p.set('status', s); if (search) p.set('q', search); const qs = p.toString(); return `/dashboard/platform/bookings${qs ? `?${qs}` : ''}` }
+  const tabHref = (s: string | null) => { const p = new URLSearchParams(); if (s) p.set('status', s); if (search) p.set('q', search); if (showArchived) p.set('archived', '1'); const qs = p.toString(); return `/dashboard/platform/bookings${qs ? `?${qs}` : ''}` }
   const resetLink = async (b: any) => {
     setError(null); setNotice(null); setNewLink(null); setCopied(false); setResetting(b.id)
     try {
@@ -63,6 +73,7 @@ export function BookingsClient({ rows, total, search, counts, active, thresholdC
           </Link>
         ))}
       </div></div>
+      {(showArchived || (counts.archived ?? 0) > 0) && <p className="text-sm text-muted-foreground">{showArchived ? <>Showing archived bookings. <Link className="inline-flex min-h-11 items-center underline" href="/dashboard/platform/bookings">Back to bookings</Link></> : <Link className="inline-flex min-h-11 items-center underline" href="/dashboard/platform/bookings?archived=1">Archived bookings ({counts.archived})</Link>}</p>}
       {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
       {notice && <p role="status" className="font-mono text-xs uppercase tracking-wide text-emerald-700">{notice}</p>}
       {newLink && (
@@ -114,6 +125,16 @@ export function BookingsClient({ rows, total, search, counts, active, thresholdC
                     <Input placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
                     <Button size="sm" className="w-full" disabled={!reason.trim()} onClick={() => refund(b, false)}>Refund</Button>
                     <Button size="sm" variant="outline" className="w-full" disabled={!reason.trim()} onClick={() => refund(b, true)}>Refund and cancel</Button>
+                  </PopoverContent>
+                </Popover>
+              )}
+              {canArchive && (
+                <Popover>
+                  <PopoverTrigger asChild><Button size="sm" variant="outline">{showArchived ? 'Restore' : 'Archive'}</Button></PopoverTrigger>
+                  <PopoverContent className="w-72 space-y-2">
+                    <p className="text-sm text-muted-foreground">{showArchived ? `${b.bookingRef} goes back into the booking lists.` : `${b.bookingRef} leaves the booking lists. Its payments, refunds and history are kept, and it can be restored.`}</p>
+                    <Input placeholder="Reason" value={archiveReason} onChange={(e) => setArchiveReason(e.target.value)} />
+                    <Button size="sm" className="w-full" disabled={!archiveReason.trim() || archiving === b.id} onClick={() => setArchived(b, !showArchived)}>{archiving === b.id ? 'Saving…' : showArchived ? 'Restore booking' : 'Archive booking'}</Button>
                   </PopoverContent>
                 </Popover>
               )}

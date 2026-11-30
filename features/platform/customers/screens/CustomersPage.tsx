@@ -8,7 +8,7 @@ type Row = { guestName: string; guestEmail: string; guestPhone: string; status: 
 // Guests are the people on bookings (they book without an account), so this groups the latest bookings by email.
 export async function CustomersPage() {
   const zone = await loadOperatorZone()
-  const data = await platformQuery<{ bookings: Row[] }>(`query{ bookings(take:500, orderBy:[{createdAt:desc}]){ guestName guestEmail guestPhone status totalCents refundedCents currencyCode createdAt } }`)
+  const data = await platformQuery<{ bookings: Row[] }>(`query{ bookings(where:{archived:{equals:false}}, take:500, orderBy:[{createdAt:desc}]){ guestName guestEmail guestPhone status totalCents refundedCents currencyCode createdAt } }`)
   const guests = new Map<string, { name: string; email: string; phone: string; bookings: number; paidCents: number; currency: string; last: string }>()
   for (const b of data?.bookings || []) {
     const key = (b.guestEmail || b.guestName).toLowerCase()

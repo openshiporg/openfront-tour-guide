@@ -2527,6 +2527,7 @@ type Booking {
   manageTokenVersion: Int
   partyChanges(where: PartyChangeWhereInput! = {}, orderBy: [PartyChangeOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: PartyChangeWhereUniqueInput): [PartyChange!]
   partyChangesCount(where: PartyChangeWhereInput! = {}): Int
+  archived: Boolean
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -2596,6 +2597,7 @@ input BookingWhereInput {
   creditUsedAt: DateTimeNullableFilter
   manageTokenVersion: IntNullableFilter
   partyChanges: PartyChangeManyRelationFilter
+  archived: BooleanFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
 }
@@ -2674,6 +2676,7 @@ input BookingOrderByInput {
   rebookCreditHash: OrderDirection
   creditUsedAt: OrderDirection
   manageTokenVersion: OrderDirection
+  archived: OrderDirection
   createdAt: OrderDirection
   updatedAt: OrderDirection
 }
@@ -2715,6 +2718,7 @@ input BookingUpdateInput {
   creditUsedAt: DateTime
   manageTokenVersion: Int
   partyChanges: PartyChangeRelateToManyForUpdateInput
+  archived: Boolean
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -2827,6 +2831,7 @@ input BookingCreateInput {
   creditUsedAt: DateTime
   manageTokenVersion: Int
   partyChanges: PartyChangeRelateToManyForCreateInput
+  archived: Boolean
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -5814,6 +5819,7 @@ type Mutation {
   changeParty(bookingRef: String!, token: String!, input: PartyChangeInput!, idempotencyKey: String!): JSON
   completePartyChange(bookingRef: String!, token: String!, changeId: ID!, idempotencyKey: String): JSON
   changeBookingParty(input: StaffPartyChangeInput!, idempotencyKey: String!): JSON
+  archiveBooking(bookingId: ID!, archived: Boolean!, reason: String!): JSON
   moveBooking(input: MoveBookingInput!, idempotencyKey: String!): JSON
   cancelDeparture(input: CancelDepartureInput!, idempotencyKey: String!): JSON
   exportSalesCsv(input: SalesReportInput!): JSON

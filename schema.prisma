@@ -437,6 +437,7 @@ model Booking {
   creditUsedAt           DateTime?
   manageTokenVersion     Int?               @default(0)
   partyChanges           PartyChange[]      @relation("PartyChange_booking")
+  archived               Boolean            @default(false)
   createdAt              DateTime           @default(now())
   updatedAt              DateTime           @default(now()) @updatedAt
 

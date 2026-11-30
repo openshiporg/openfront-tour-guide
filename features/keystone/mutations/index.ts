@@ -12,6 +12,7 @@ import { salesReport, exportSalesCsv } from './tour-reports';
 import { participantWaiver, captureWaiverOnSite } from './tour-waiver-capture';
 import { manageBooking, cancelManagedBooking, rescheduleManagedBooking, resetGuestLink, moveBooking, bookingMoveOptions } from './tour-self-service';
 import { weatherCancelDeparture, rebookWeatherBooking, weatherCancellations } from './tour-weather';
+import { archiveBooking } from './tour-archive';
 import { partyChangeQuote, changeParty, completePartyChange, bookingParty, bookingPartyQuote, changeBookingParty } from './tour-party-change';
 import { issueGiftCard, voidGiftCard, revealGiftCardCode, giftCardBoard, giftCardBalance } from './tour-gift-cards';
 import { joinWaitlist, addToWaitlist, waitlistStatus, claimWaitlistOffer, leaveWaitlist, withdrawWaitlistEntry, bookWaitlistOffer, waitlistBoard } from './tour-waitlist';
@@ -140,6 +141,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         changeParty(bookingRef: String!, token: String!, input: PartyChangeInput!, idempotencyKey: String!): JSON
         completePartyChange(bookingRef: String!, token: String!, changeId: ID!, idempotencyKey: String): JSON
         changeBookingParty(input: StaffPartyChangeInput!, idempotencyKey: String!): JSON
+        archiveBooking(bookingId: ID!, archived: Boolean!, reason: String!): JSON
         moveBooking(input: MoveBookingInput!, idempotencyKey: String!): JSON
         cancelDeparture(input: CancelDepartureInput!, idempotencyKey: String!): JSON
         exportSalesCsv(input: SalesReportInput!): JSON
@@ -168,7 +170,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         createDepartureHold, startBookingCheckout, completeBookingCheckout, cancelMyBooking, cancelManagedBooking, rescheduleManagedBooking, signWaiver, rebookWithCredit,
         generateDepartures, assignGuide, respondToAssignment, assignResource, unassignResource, resizeDeparture, checkInParticipant, markNoShow, undoNoShow, syncOfflineCheckIns, resetGuestLink, moveBooking,
         transitionGuidePayout, transitionChannelStatement, savePricingRule, removePricingRule,
-        changeParty, completePartyChange, changeBookingParty,
+        changeParty, completePartyChange, changeBookingParty, archiveBooking,
         issueGiftCard, voidGiftCard, revealGiftCardCode,
         joinWaitlist, addToWaitlist, claimWaitlistOffer, leaveWaitlist, withdrawWaitlistEntry, bookWaitlistOffer,
         cancelDeparture, captureWaiverOnSite, exportSalesCsv, weatherCancelDeparture, rebookWeatherBooking, closeDeparture, createChannelBooking, refundBooking, requestRefundApproval, approveRefund, generateChannelStatement, sweepDepartures, ensureTourOnboardingRecord, seedTourActivity, updateActiveUser,

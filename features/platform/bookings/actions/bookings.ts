@@ -23,9 +23,10 @@ export async function findOperatorBooking(idempotencyKey: string) {
   const data = await platformQuery<{ operatorBookingByKey: any }>(`query($idempotencyKey:String!){ operatorBookingByKey(idempotencyKey:$idempotencyKey) }`, { idempotencyKey })
   return data?.operatorBookingByKey?.found ? (data.operatorBookingByKey as { bookingRef: string; guestName: string; totalCents: number; seats: number }) : null
 }
-export async function getBookings(status: string | null, search = '') {
+export async function getBookings(status: string | null, search = '', archived = false) {
   const q = search.trim().slice(0, 100)
   const where = {
+    archived: { equals: archived },
     ...(status ? { status: { equals: status } } : {}),
     ...(q ? { OR: [{ guestName: { contains: q, mode: 'insensitive' } }, { bookingRef: { contains: q, mode: 'insensitive' } }, { guestEmail: { contains: q, mode: 'insensitive' } }] } : {}),
   }
@@ -34,7 +35,7 @@ export async function getBookings(status: string | null, search = '') {
   return data || { bookings: [] as any[], bookingsCount: 0 }
 }
 export async function getStatusCounts(statuses: string[]) {
-  const query = `query{ ${statuses.map((s) => `${s}: bookingsCount(where:{status:{equals:${s}}})`).join(' ')} all: bookingsCount }`
+  const query = `query{ ${statuses.map((s) => `${s}: bookingsCount(where:{archived:{equals:false}, status:{equals:${s}}})`).join(' ')} all: bookingsCount(where:{archived:{equals:false}}) archived: bookingsCount(where:{archived:{equals:true}}) }`
   return (await platformQuery<Record<string, number>>(query)) || {}
 }
 export async function refundAction(bookingId: string, amountCents: number, reason: string, cancelBooking: boolean) {
@@ -55,6 +56,15 @@ export async function moveBookingAction(bookingId: string, departureId: string, 
   const result = await platformMutation(`mutation($input:MoveBookingInput!,$idempotencyKey:String!){ moveBooking(input:$input,idempotencyKey:$idempotencyKey) }`, { input: { bookingId, departureId, reason }, idempotencyKey })
   revalidatePath('/dashboard/platform/bookings')
   return result.success ? { success: true as const, startAt: String((result.data as any)?.moveBooking?.startAt || '') } : result
+}
+export async function archiveBookingAction(bookingId: string, archived: boolean, reason: string) {
+  const result = await platformMutation(`mutation($bookingId:ID!,$archived:Boolean!,$reason:String!){ archiveBooking(bookingId:$bookingId,archived:$archived,reason:$reason) }`, { bookingId, archived, reason })
+  revalidatePath('/dashboard/platform/bookings')
+  return result
+}
+export async function getCanArchive() {
+  const data = await platformQuery<{ authenticatedItem: { role: { canManageSettings: boolean | null } | null } | null }>(`query{ authenticatedItem { ... on User { role { canManageSettings } } } }`)
+  return data?.authenticatedItem?.role?.canManageSettings === true
 }
 export async function getCanRefund() {
   const data = await platformQuery<{ authenticatedItem: { role: { canIssueRefunds: boolean | null } | null } | null }>(`query{ authenticatedItem { ... on User { role { canIssueRefunds } } } }`)
