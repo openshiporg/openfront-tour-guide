@@ -48,6 +48,8 @@ export function enhanceFields(rawFields: Record<string, any>, listKey: string) {
       // Create enhanced field exactly like Keystone
       enhancedFields[fieldPath] = {
         ...field,
+        // Money fields are stored as *Cents but shown in dollars, so the heading drops the storage unit ("Total Cents" reads "Total").
+        label: typeof field.label === 'string' ? field.label.replace(/ Cents$/, '') : field.label,
         createView: {
           fieldMode: field.createView?.fieldMode ?? null,
           fieldPosition: field.createView?.fieldPosition ?? null,
@@ -69,7 +71,7 @@ export function enhanceFields(rawFields: Record<string, any>, listKey: string) {
         controller: (views as any).controller({
           listKey: listKey,
           fieldMeta: field.fieldMeta,
-          label: field.label,
+          label: typeof field.label === 'string' ? field.label.replace(/ Cents$/, '') : field.label,
           description: field.description,
           path: field.path,
           customViews,
