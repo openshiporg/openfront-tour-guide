@@ -46,7 +46,8 @@ export function BookingsClient({ rows, total, search, counts, active, thresholdC
       if (/over the approval threshold/.test(r.error || '')) {
         // Over the threshold: file (or find) the approval request for this exact booking, amount and reason; no ids to paste.
         const req = await requestApprovalAction(b.id, cents, reason.trim())
-        if (req.success) setNotice(`Approval requested for ${money(cents, b.currencyCode)} on ${b.bookingRef}. Another manager approves it under Refund approvals, then press Refund again.`)
+        const lapsed = /approval expired/.test(r.error || '') ? 'The earlier approval expired before the refund was issued. ' : ''
+        if (req.success) setNotice(`${lapsed}Approval requested for ${money(cents, b.currencyCode)} on ${b.bookingRef}. Another manager approves it under Refund approvals, then press Refund again within 2 hours.`)
         else setError(req.error || 'Could not request approval')
         router.refresh(); return
       }

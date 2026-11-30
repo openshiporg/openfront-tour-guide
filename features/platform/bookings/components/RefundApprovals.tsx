@@ -33,6 +33,7 @@ export function RefundApprovals({ rows, me }: { rows: Row[]; me: string | null }
               <div className="min-w-0">
                 <p className="truncate"><span className="font-mono">{r.booking?.bookingRef || 'Booking'}</span> · {r.booking?.guestName} · <span className="font-mono">{money(r.amount, r.booking?.currencyCode || 'USD')}</span></p>
                 <p className="truncate text-muted-foreground">{r.reason} · requested by {own ? 'you' : r.requestedBy?.name}</p>
+                <p className="text-xs text-muted-foreground">{r.status === 'approved' ? 'Refund by' : 'Approve by'} {new Date(r.expiresAt).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })}</p>
               </div>
               {r.status === 'approved'
                 ? <span className="font-mono text-xs uppercase tracking-wide text-emerald-700">Approved{r.approvedBy?.name ? ` by ${r.approvedBy.name}` : ''}</span>

@@ -4,6 +4,10 @@ import { canonicalIdempotencyParams, idempotencyFingerprint } from "./idempotenc
 
 export type ManagerApprovalAction = "refund_booking";
 
+const REQUEST_TTL_MS = 24 * 60 * 60 * 1000;
+/** Once approved, the requester has this long to issue the refund; the clock starts at approval, not at the request. */
+const APPROVED_TTL_MS = 2 * 60 * 60 * 1000;
+
 export type ManagerApprovalRequest = {
   actionType: ManagerApprovalAction;
   targetId: string;
@@ -47,7 +51,8 @@ export async function requestManagerApproval(
       requestFingerprint: idempotencyFingerprint(requestPayload),
       status: "pending",
       requestedById: requesterId,
-      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+      // A second manager is often not on hand within minutes: a request waits a day for approval.
+      expiresAt: new Date(Date.now() + REQUEST_TTL_MS),
     },
   });
 }
@@ -77,7 +82,7 @@ export async function approveManagerApproval(
     }
     const updated = await tx.managerApproval.updateMany({
       where: { id: approval.id, status: "pending", requestedById: { not: approverId } },
-      data: { status: "approved", approvedById: approverId, approvedAt: new Date() },
+      data: { status: "approved", approvedById: approverId, approvedAt: new Date(), expiresAt: new Date(Date.now() + APPROVED_TTL_MS) },
     });
     if (updated.count !== 1) throw new Error("Manager approval changed concurrently");
     return { approval: await tx.managerApproval.findUnique({ where: { id: approval.id } }) };

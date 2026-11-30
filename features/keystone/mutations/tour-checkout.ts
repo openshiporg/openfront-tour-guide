@@ -394,7 +394,12 @@ async function refundBookingInner(_r: any, args: any, context: any) {
   if (!approvalId && !replayed && i.amountCents > 0 && await refundedSoFar(context.prisma, booking.id) + i.amountCents > (settings?.refundApprovalThresholdCents ?? 10000)) {
     const match = await context.prisma.managerApproval.findFirst({ where: { actionType: 'refund_booking', targetId: booking.id, amount: i.amountCents, reason: String(i.reason).trim(), requestedById: user.id, status: 'approved', expiresAt: { gt: new Date() } }, orderBy: { approvedAt: 'desc' }, select: { id: true } });
     approvalId = match?.id;
-    if (!approvalId) throw new Error('This refund takes the booking over the approval threshold. Request approval first: another manager must approve this exact amount and reason.');
+    if (!approvalId) {
+      // Say so when this exact request was approved but the window to use it has passed, instead of silently asking again.
+      const lapsed = await context.prisma.managerApproval.findFirst({ where: { actionType: 'refund_booking', targetId: booking.id, amount: i.amountCents, reason: String(i.reason).trim(), requestedById: user.id, status: 'approved', expiresAt: { lte: new Date() } }, select: { id: true } });
+      if (lapsed) throw new Error('This refund takes the booking over the approval threshold, and its earlier approval expired. Request approval again: another manager must approve this exact amount and reason.');
+      throw new Error('This refund takes the booking over the approval threshold. Request approval first: another manager must approve this exact amount and reason.');
+    }
   }
   const result: any = await issueRefund(context.prisma, { bookingId: booking.id, amount: i.amountCents, reason: i.reason, key: `refund:${args.idempotencyKey}`, actorId: user.id, cancel: !!i.cancelBooking, approvalId, approvalThresholdCents: settings?.refundApprovalThresholdCents ?? 10000 });
   if (result.status !== 'succeeded') throw new Error(refundNotDone(result.status));
