@@ -220,7 +220,10 @@ export function ListTable({
   };
 
   // Convert Set to Array for rendering
-  const selectedFieldsArray = Array.from(selectedFields);
+  // The database id is not a column people read: it shows only when staff pick it under Display. The first real field links to the item instead.
+  const idPicked = (query.fields || '').split(',').includes('id');
+  const allFields = Array.from(selectedFields);
+  const selectedFieldsArray = allFields.length > 1 && !idPicked ? allFields.filter((key) => key !== 'id') : allFields;
 
   return (
     <div className="relative">

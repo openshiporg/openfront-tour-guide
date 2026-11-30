@@ -182,3 +182,25 @@ h3.tiptap-heading + h2.tiptap-heading {
 	margin: 1.5rem 0;
 	padding-left: 1rem;
 }
+
+/* Staff dashboard on a phone: every control is at least 44px to tap, and fields use 16px text so iOS does not zoom in while typing.
+   Scoped off the guest storefront (.shop), which sizes its own controls. */
+@media (max-width: 767px) {
+  body:not(:has(.shop)) [data-slot='button'],
+  body:not(:has(.shop)) [data-slot='sidebar-trigger'],
+  body:not(:has(.shop)) [data-sidebar='trigger'] { min-height: 44px; min-width: 44px; }
+  body:not(:has(.shop)) [data-sidebar='menu-button'],
+  body:not(:has(.shop)) [data-sidebar='menu-sub-button'] { min-height: 44px; }
+  body:not(:has(.shop)) input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
+  body:not(:has(.shop)) select,
+  body:not(:has(.shop)) textarea,
+  body:not(:has(.shop)) [data-slot='select-trigger'] { font-size: 16px !important; min-height: 44px; }
+  body:not(:has(.shop)) input[type='checkbox'],
+  body:not(:has(.shop)) input[type='radio'],
+  body:not(:has(.shop)) [data-slot='checkbox'] { width: 24px; height: 24px; flex-shrink: 0; }
+  body:not(:has(.shop)) label:has(input[type='checkbox'], input[type='radio'], [data-slot='checkbox']) { min-height: 44px; }
+  body:not(:has(.shop)) [role='tab'] { display: inline-flex; align-items: center; min-height: 44px; }
+  body:not(:has(.shop)) td a,
+  body:not(:has(.shop)) main p > a,
+  body:not(:has(.shop)) main li > a { display: inline-flex; align-items: center; min-height: 44px; }
+}

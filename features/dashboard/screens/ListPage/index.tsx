@@ -86,7 +86,7 @@ export async function ListPage({ params, searchParams }: PageProps) {
     } else if (list.fields) {
       // Fallback for lists without initialColumns
       Object.keys(list.fields).forEach(fieldKey => {
-        if (['name', 'title', 'label', 'createdAt', 'updatedAt'].includes(fieldKey)) {
+        if (['name', 'title', 'label', 'bookingRef', 'fullName', 'guestName', 'code', 'tour', 'departure', 'startAt', 'status', 'createdAt'].includes(fieldKey)) {
           selectedFields.push(fieldKey)
         }
       })

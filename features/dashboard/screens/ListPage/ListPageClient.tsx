@@ -132,7 +132,7 @@ export function ListPageClient({
         fields = [...fields, ...list.initialColumns]
       } else if (list.fields) {
         Object.keys(list.fields).forEach(fieldKey => {
-          if (['name', 'title', 'label', 'createdAt', 'updatedAt'].includes(fieldKey)) {
+          if (['name', 'title', 'label', 'bookingRef', 'fullName', 'guestName', 'code', 'tour', 'departure', 'startAt', 'status', 'createdAt'].includes(fieldKey)) {
             fields.push(fieldKey)
           }
         })
