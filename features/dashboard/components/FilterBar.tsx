@@ -146,6 +146,7 @@ export function FilterBar({ list, selectedFields = new Set() }: FilterBarProps) 
               href={`${basePath}/${list.path}/create`}
               className={cn(
                 buttonVariants({ size: "icon" }),
+                "max-md:size-11",
                 "lg:px-4 lg:py-2 lg:w-auto rounded-lg"
               )}
             >

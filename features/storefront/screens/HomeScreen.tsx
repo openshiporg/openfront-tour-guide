@@ -30,7 +30,7 @@ export async function HomeScreen() {
         <div className="flex min-h-[26rem] max-w-xl flex-col justify-end p-6 sm:min-h-[30rem] sm:justify-center sm:p-10">
           <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">Book a tour with {name}</h1>
           <p className="mt-4 text-base text-white/90">
-            {tours.length ? `${tours.length} ${tours.length === 1 ? 'tour is' : 'tours are'} on sale. Pick one, choose a time and book your seats online.` : 'No tours are on sale right now.'} Already booked? <Link href="/lookup" className="underline underline-offset-4">Find your booking</Link>.
+            {tours.length ? `${tours.length} ${tours.length === 1 ? 'tour is' : 'tours are'} on sale. Pick one, choose a time and book your seats online.` : 'No tours are on sale right now.'} Already booked? <Link href="/lookup" className="inline-flex min-h-11 items-center underline underline-offset-4">Find your booking</Link>.
           </p>
           {tours.length > 0 && <a href="#tours" className="mt-6 inline-flex min-h-11 w-fit items-center rounded-xl bg-white px-5 text-sm font-semibold text-[#0b2e1f]">See the tours</a>}
         </div>

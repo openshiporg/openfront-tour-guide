@@ -23,8 +23,8 @@ export async function departuresInRange(_r: any, args: any, context: any) {
     const accepted = d.assignedGuides.filter((a: any) => ['accepted', 'worked'].includes(a.status));
     out.push({
       id: d.id, startAt: d.startAt, endAt: d.endAt, status: d.status, capacity: d.capacity, tourId: d.tour.id, tourName: d.tour.name, minParticipants: d.tour.minParticipants,
-      booked: seats, held: held._sum.quantity || 0, bookings: booked._count, waiverGaps: gaps, guidesNeeded: Math.ceil(seats / d.tour.guideRatio), guidesAssigned: accepted.length,
-      staffed: accepted.length >= Math.ceil(seats / d.tour.guideRatio), guides: d.assignedGuides.map((a: any) => ({ id: a.id, name: a.guide?.name, role: a.role, status: a.status })), resources: d.resourceAssignments.map((r: any) => `${r.resource?.name} x${r.quantity}`),
+      booked: seats, held: held._sum.quantity || 0, bookings: booked._count, waiverGaps: gaps, guidesNeeded: Math.max(1, Math.ceil(seats / d.tour.guideRatio)), guidesAssigned: accepted.length,
+      staffed: accepted.length >= Math.max(1, Math.ceil(seats / d.tour.guideRatio)), guides: d.assignedGuides.map((a: any) => ({ id: a.id, name: a.guide?.name, role: a.role, status: a.status })), resources: d.resourceAssignments.map((r: any) => `${r.resource?.name} x${r.quantity}`),
     });
   }
   return out;

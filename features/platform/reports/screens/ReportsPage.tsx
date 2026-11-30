@@ -85,7 +85,7 @@ export async function ReportsPage({ searchParams }: { searchParams: Promise<Reco
           <label className="min-w-0 text-sm">From<input type="date" name="from" defaultValue={from} className={field} /></label>
           <label className="min-w-0 text-sm">To<input type="date" name="to" defaultValue={to} className={field} /></label>
           <label className="min-w-0 text-sm">Count by<select name="basis" defaultValue={basis} className={field}><option value="booked">Date booked</option><option value="departure">Departure date</option></select></label>
-          <div className="flex items-end"><button type="submit" className="h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground">Run report</button></div>
+          <div className="flex items-end"><button type="submit" className="h-11 rounded-md bg-primary px-3 text-sm text-primary-foreground">Run report</button></div>
         </form>
         {!report ? (
           <p role="alert" className="text-sm text-rose-600">The report could not be built. It needs permission to read payments, and a range of 400 days or less.</p>

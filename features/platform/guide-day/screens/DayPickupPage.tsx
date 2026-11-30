@@ -19,8 +19,8 @@ export async function DayPickupPage({ searchParams }: { searchParams: Promise<{ 
       <style>{PRINT_CSS}</style>
       <div className="space-y-4 p-4 print-sheet">
         <div className="no-print flex flex-wrap items-center gap-2">
-          <Link href={`/dashboard/platform/pickup-day?day=${shift(day, -1)}`} className="inline-flex h-9 items-center rounded-md border px-3 text-sm">Previous day</Link>
-          <Link href={`/dashboard/platform/pickup-day?day=${shift(day, 1)}`} className="inline-flex h-9 items-center rounded-md border px-3 text-sm">Next day</Link>
+          <Link href={`/dashboard/platform/pickup-day?day=${shift(day, -1)}`} className="inline-flex h-11 items-center rounded-md border px-3 text-sm">Previous day</Link>
+          <Link href={`/dashboard/platform/pickup-day?day=${shift(day, 1)}`} className="inline-flex h-11 items-center rounded-md border px-3 text-sm">Next day</Link>
           <PrintButton />
         </div>
         {!sheet ? <p role="alert" className="text-sm text-rose-600">The pickup sheet could not be loaded.</p> : (

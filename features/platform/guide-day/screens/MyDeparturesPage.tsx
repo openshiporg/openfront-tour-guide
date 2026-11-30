@@ -17,7 +17,7 @@ export async function MyDeparturesPage() {
         {!data ? <p role="alert" className="text-sm text-rose-600">Your schedule could not be loaded.</p>
           : !data.guide ? <p className="text-sm text-muted-foreground">Your login is not linked to a guide profile yet, so there is no schedule to show. Ask an operations manager to link your login to your guide profile.</p>
           : <>
-            <p><Link href="/dashboard/platform/pickup-day" className="inline-flex h-9 items-center rounded-md border px-3 text-sm">Pickup sheet for the day</Link></p>
+            <p><Link href="/dashboard/platform/pickup-day" className="inline-flex h-11 items-center rounded-md border px-3 text-sm">Pickup sheet for the day</Link></p>
             <p className="text-sm text-muted-foreground">{data.guide.name}: departures you have accepted in the next 14 days. Offers you have not answered yet are not listed here; ask an operations manager about them.</p>
             {[...days.entries()].map(([day, rows]) => (
               <section key={day} className="space-y-2" aria-label={day}>
@@ -29,8 +29,8 @@ export async function MyDeparturesPage() {
                       <p className="mt-1 break-words text-muted-foreground">{d.role} · {d.guests} guest{d.guests === 1 ? '' : 's'} in {d.bookings} booking{d.bookings === 1 ? '' : 's'}{d.meetingPoint ? ` · ${d.meetingPoint}` : ''}</p>
                       {d.waiverGaps > 0 && <p className="font-mono text-xs uppercase tracking-wide text-amber-700">{d.waiverGaps} waiver{d.waiverGaps === 1 ? '' : 's'} missing</p>}
                       <div className="mt-2 flex flex-wrap gap-2">
-                        <Link href={`/dashboard/platform/check-in?departure=${d.id}`} className="inline-flex h-9 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground">Manifest</Link>
-                        <Link href={`/dashboard/platform/pickup?departure=${d.id}`} className="inline-flex h-9 items-center rounded-md border px-3 text-sm">Pickup sheet</Link>
+                        <Link href={`/dashboard/platform/check-in?departure=${d.id}`} className="inline-flex h-11 items-center rounded-md bg-primary px-3 text-sm text-primary-foreground">Manifest</Link>
+                        <Link href={`/dashboard/platform/pickup?departure=${d.id}`} className="inline-flex h-11 items-center rounded-md border px-3 text-sm">Pickup sheet</Link>
                       </div>
                     </li>
                   ))}

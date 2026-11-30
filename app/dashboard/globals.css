@@ -188,7 +188,10 @@ h3.tiptap-heading + h2.tiptap-heading {
 @media (max-width: 767px) {
   body:not(:has(.shop)) [data-slot='button'],
   body:not(:has(.shop)) [data-slot='sidebar-trigger'],
-  body:not(:has(.shop)) [data-sidebar='trigger'] { min-height: 44px; min-width: 44px; }
+  body:not(:has(.shop)) [data-sidebar='trigger'],
+  body:not(:has(.shop)) [data-slot='dropdown-menu-trigger'],
+  body:not(:has(.shop)) [data-slot='popover-trigger'],
+  body:not(:has(.shop)) [data-assistant-header] { min-height: 44px; min-width: 44px; }
   body:not(:has(.shop)) [data-sidebar='menu-button'],
   body:not(:has(.shop)) [data-sidebar='menu-sub-button'] { min-height: 44px; }
   body:not(:has(.shop)) input:not([type='checkbox']):not([type='radio']):not([type='hidden']),
