@@ -169,7 +169,6 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
         {dashboardItems.map((dashboardItem) => (
         <SidebarGroup key={dashboardItem.title}>
           <SidebarMenu>
-            <SidebarGroupLabel>{dashboardItem.title}</SidebarGroupLabel>
             <div className="max-h-full overflow-y-auto group-has-[[data-collapsible=icon]]/sidebar-wrapper:hidden">
               <Collapsible
                 key={dashboardItem.title}

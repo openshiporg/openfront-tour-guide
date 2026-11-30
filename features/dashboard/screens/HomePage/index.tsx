@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { PageContainer } from '../../components/PageContainer'
 import { getAdminMetaAction, getListCounts } from '../../actions'
 import { cn } from '@/lib/utils'
+import { redirect } from 'next/navigation'
+import { getAuthenticatedUser } from '../../actions/auth'
 
 interface ListCardProps {
   list: any
@@ -100,6 +102,13 @@ export async function HomePage() {
 
   const adminMeta = adminMetaResponse.data
   const lists = adminMeta?.lists || []
+
+  // Staff land on the day's work, not a list of data models: Today for anyone who can see departures, My departures for a guide.
+  // The models stay one tap away in the menu.
+  const hiddenPaths = new Set(lists.filter((l: any) => l.isHidden).map((l: any) => l.path))
+  if (!hiddenPaths.has('departures')) redirect('/dashboard/platform/today')
+  const me = await getAuthenticatedUser()
+  if (me.success && (me.data as any)?.isGuide) redirect('/dashboard/platform/my-departures')
   // Lists are already enhanced with gqlNames from getAdminMetaAction
   const enhancedLists = lists.filter((list: any) => !(list.hideNavigation ?? list.isHidden))
 
