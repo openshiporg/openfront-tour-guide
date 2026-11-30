@@ -38,6 +38,8 @@ const LIST_UI: Record<string, Record<string, any>> = {
   PromoCode: { listView: { initialColumns: ['code', 'discountType', 'status', 'usedCount', 'endsAt'] } },
 };
 export const models = Object.fromEntries(Object.entries(rawModels).map(([key, config]: [string, any]) => {
+  // Money is stored as *Cents and shown in dollars, so its heading drops the storage unit ("totalCents" reads "Total").
+  if (config?.fields) config = { ...config, fields: Object.fromEntries(Object.entries(config.fields).map(([path, field]: [string, any]) => !/Cents$/.test(path) || typeof field !== 'function' ? [path, field] : [path, (meta: any) => ({ ...field(meta), label: path.replace(/Cents$/, '').replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase()) })])) };
   if (LIST_UI[key]) config = { ...config, ui: { ...(config.ui ?? {}), ...LIST_UI[key], listView: { ...(config.ui?.listView ?? {}), ...LIST_UI[key].listView } } };
   const query: unknown = config?.access?.operation?.query;
   if (typeof query !== 'function') return [key, config];
