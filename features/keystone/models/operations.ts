@@ -22,7 +22,7 @@ export const StoreSettings = { ...settingsList, access: { ...settingsList.access
 export const AuditEvent = domainList('canReadAudit', { actor: rel('User.auditEvents'), action: text({ validation: { isRequired: true } }), targetList: text({ validation: { isRequired: true } }), targetId: text({ validation: { isRequired: true }, isIndexed: true }), before: json(), after: json(), reason: text(), requestId: text({ isIndexed: true }) }, true);
 export const PromoCode = domainList('canManagePromos', {
   code: text({ isIndexed: 'unique', validation: { isRequired: true, match: { regex: /^[A-Z0-9_-]{3,40}$/, explanation: 'Uppercase letters, digits, dash or underscore' } } }),
-  discountType: state(['percent_bps', 'amount_cents', 'comp']), value: integer({ defaultValue: 0, validation: { min: 0 } }),
+  discountType: state(['percent_bps', 'amount_cents', 'comp'], 'percent_bps', { percent_bps: 'Percent off', amount_cents: 'Amount off', comp: 'Free (comp)' }), value: integer({ defaultValue: 0, validation: { min: 0 } }),
   maxUses: integer({ validation: { min: 1 } }), usedCount: integer({ defaultValue: 0, access: { create: () => false, update: () => false } }), perOrderLimit: integer({ validation: { min: 1 } }),
   startsAt: timestamp(), endsAt: timestamp(), status: state(['active', 'paused', 'expired']),
   tours: rel('Tour.promoCodes', true), redemptions: rel('PromoRedemption.promoCode', true),

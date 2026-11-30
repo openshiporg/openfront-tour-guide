@@ -144,11 +144,19 @@ export function Field({
   )
 }
 
+// Money is stored in cents (fields named *Cents, and amount/refundedAmount on payments and refunds); show it as currency.
+const isMoneyField = (path: string) => /Cents$/.test(path) || path === 'amount' || path === 'refundedAmount'
+function display(value: any, path: string, currencyCode?: string) {
+  if (typeof value !== 'number' || !isMoneyField(path)) return value.toString()
+  const currency = /^[A-Z]{3}$/.test(currencyCode || '') ? currencyCode! : 'USD'
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(value / 100)
+}
+
 export function Cell({ item, field }: CellProps) {
   const value = item[field.path]
   return (
     <span className="text-sm font-mono">
-      {value !== null && value !== undefined ? value.toString() : <span className="text-muted-foreground">—</span>}
+      {value !== null && value !== undefined ? display(value, field.path, item.currencyCode) : <span className="text-muted-foreground">—</span>}
     </span>
   )
 }

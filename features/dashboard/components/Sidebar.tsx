@@ -113,7 +113,8 @@ export function Sidebar({ adminMeta, user, onOpenDialog }: SidebarProps) {
     ...platformGroups,
     {
       title: "Models",
-      items: sidebarLinks,
+      // A guide works from My departures and check-in; the raw model lists are for office staff.
+      items: user?.isGuide && !(user as any)?.role?.canSeeOtherPeople ? [] : sidebarLinks,
       isActive: false,
       icon: Package,
     },

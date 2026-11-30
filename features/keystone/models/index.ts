@@ -29,7 +29,16 @@ const rawModels = {
 // Sidebar visibility follows the role: a list whose query access denies the session is hidden from navigation
 // (Keystone evaluates ui.isHidden per session in admin meta). Explicit isHidden settings are kept.
 type QueryAccess = (args: any) => unknown;
+// List screens for the owner: lead with the human field, show money and related records by name, never raw ids.
+const LIST_UI: Record<string, Record<string, any>> = {
+  Booking: { labelField: 'bookingRef', listView: { initialColumns: ['bookingRef', 'guestName', 'departure', 'status', 'totalCents'], initialSort: { field: 'createdAt', direction: 'DESC' } } },
+  Departure: { labelField: 'label', listView: { initialColumns: ['label', 'status', 'booked', 'capacity'], initialSort: { field: 'startAt', direction: 'ASC' } } },
+  Participant: { labelField: 'fullName', listView: { initialColumns: ['fullName', 'booking', 'waiverStatus', 'checkInStatus'] } },
+  Refund: { listView: { initialColumns: ['order', 'amount', 'status', 'reason', 'createdAt'], initialSort: { field: 'createdAt', direction: 'DESC' } } },
+  PromoCode: { listView: { initialColumns: ['code', 'discountType', 'status', 'usedCount', 'endsAt'] } },
+};
 export const models = Object.fromEntries(Object.entries(rawModels).map(([key, config]: [string, any]) => {
+  if (LIST_UI[key]) config = { ...config, ui: { ...(config.ui ?? {}), ...LIST_UI[key], listView: { ...(config.ui?.listView ?? {}), ...LIST_UI[key].listView } } };
   const query: unknown = config?.access?.operation?.query;
   if (typeof query !== 'function') return [key, config];
   const existing = config?.ui?.isHidden;

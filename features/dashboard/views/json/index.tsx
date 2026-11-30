@@ -75,7 +75,7 @@ export function Cell({ item, field, value }: CellProps) {
       {fieldValue ? (
         <>
           <span className="text-sm font-mono text-muted-foreground truncate max-w-32">
-            {JSON.stringify(fieldValue)}
+            {typeof fieldValue === 'object' && typeof (fieldValue as any).name === 'string' ? (fieldValue as any).name : JSON.stringify(fieldValue)}
           </span>
         </>
       ) : (

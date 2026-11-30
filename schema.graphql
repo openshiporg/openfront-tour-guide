@@ -1579,6 +1579,7 @@ type Departure {
   held: Int
   remaining: Int
   guidesNeeded: Int
+  label: String
   staffed: Boolean
   createdAt: DateTime
   updatedAt: DateTime
