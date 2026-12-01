@@ -5,6 +5,7 @@ import { GraphQLError } from 'graphql'
 import { constraintRefusal, constraintGraphQLError } from '../../features/keystone/lib/constraint-errors'
 // @ts-expect-error graphql-upload ships no types
 import processRequest from "graphql-upload/processRequest.js";
+import { boundedGraphqlDepthRule, rejectIntrospectionInProduction } from '../../features/keystone/lib/graphqlSecurity'
 import { type NextApiRequest, type NextApiResponse } from 'next'
 
 export const config = {
@@ -36,6 +37,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       },
     },
     // MCP OAuth scopes only narrow: read-only tokens can't mutate, no token can manage credentials.
-    plugins: [useMcpScopeGuard()], // eslint-disable-line react-hooks/rules-of-hooks
+    // Security audit R2: bounded query depth everywhere, no schema introspection in production.
+    plugins: [useMcpScopeGuard(), { onValidate({ addValidationRule }: any) { addValidationRule(boundedGraphqlDepthRule); addValidationRule(rejectIntrospectionInProduction) } }], // eslint-disable-line react-hooks/rules-of-hooks
   })(req, res);
 }
