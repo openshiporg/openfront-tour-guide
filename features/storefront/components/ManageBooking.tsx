@@ -33,7 +33,7 @@ export function ManageBooking() {
   }, [load])
 
   if (link === undefined) return <p className="text-sm text-muted-foreground">Loading…</p>
-  if (link === null) return <div className="space-y-3"><h1 className="text-2xl font-extrabold tracking-tight">Manage your booking</h1><p className="text-sm">This page needs the private link from your confirmation. You can also <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/lookup">find your booking</Link> with its code and email.</p></div>
+  if (link === null) return <div className="space-y-3"><h1 className="text-3xl font-semibold tracking-tight">Manage your booking</h1><p className="text-sm">This page needs the private link from your confirmation. You can also <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/lookup">find your booking</Link> with its code and email.</p></div>
   if (!b) return error ? <p className="text-sm text-rose-700" role="alert">{error}</p> : <p className="text-sm text-muted-foreground">Loading…</p>
 
   const run = async (f: () => Promise<any>, done: (r: any) => void) => {
@@ -50,7 +50,7 @@ export function ManageBooking() {
 
   return (
     <div className="space-y-4">
-      <header className="space-y-1"><h1 className="text-2xl font-extrabold tracking-tight">{b.tourName}</h1><p className="text-sm text-muted-foreground">{when(b.startAt, b.timezone)}</p></header>
+      <header className="space-y-1"><h1 className="text-3xl font-semibold tracking-tight">{b.tourName}</h1><p className="text-sm text-muted-foreground">{when(b.startAt, b.timezone)}</p></header>
       <p className="text-sm">Booking code <span className="font-semibold">{b.bookingRef}</span> · {b.seats} {b.seats === 1 ? 'seat' : 'seats'} · {money(b.totalCents, b.currencyCode)} · <span className="font-semibold" data-booking-status={b.status}>{String(b.status).replaceAll('_', ' ')}</span></p>
       {b.meetingPoint && <p className="text-sm"><span className="font-medium">Meet at: </span>{b.meetingPoint.name}, {b.meetingPoint.address}</p>}
       <ul className="space-y-1 text-sm">{b.lines.map((l: any, i: number) => <li key={i}>{l.qty} × {l.name}</li>)}</ul>
@@ -66,7 +66,7 @@ export function ManageBooking() {
             {b.options.length === 0 ? <p className="text-sm text-muted-foreground">No other departure of this tour has room for your party at the same price.</p> : (
               <>
                 <p className="text-sm text-muted-foreground">Same tour, same price. Pick a new time:</p>
-                <select aria-label="New departure time" className="h-12 w-full min-w-0 rounded-xl border border-[#0b2e1f]/20 bg-white px-3 text-base" value={pick} onChange={(e) => setPick(e.target.value)}>
+                <select aria-label="New departure time" className="h-12 w-full min-w-0 rounded-xl border border-[#14213d]/20 bg-white px-3 text-base" value={pick} onChange={(e) => setPick(e.target.value)}>
                   <option value="">Choose a time ({b.options.length} available)</option>
                   {b.options.map((o: any) => <option key={o.id} value={o.id}>{when(o.startAt, b.timezone)}</option>)}
                 </select>

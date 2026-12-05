@@ -1,14 +1,28 @@
 /* Shop-wide surfaces. The calendar popover renders outside the shop wrapper, so the colours sit on the body. */
-body:has(.shop) { --primary: #0f4a2f; --primary-foreground: #fff; --ring: #0f4a2f; --radius: 0.85rem; }
-.shop ::selection { background: #0f4a2f; color: #fff; }
+body:has(.shop) { --primary: #c79a3c; --primary-foreground: #1b1406; --ring: #14213d; --radius: 0.75rem; }
+.shop ::selection { background: #14213d; color: #fff; }
 .shop { font-variant-numeric: tabular-nums; }
 .shop .font-mono { font-family: inherit; }
-/* Flat buttons: no gloss, no drop shadow. */
-.shop [data-slot='button'] { border-radius: 0.75rem; box-shadow: none; background-image: none; border-width: 1px; border-style: solid; }
-.shop [data-slot='button'][class*='from-primary'] { background-color: #0f4a2f; border-color: #0f4a2f; color: #fff; }
-.shop [data-slot='button'][class*='from-primary']:hover { background-color: #0b3a25; filter: none; }
+.shop .font-display, .shop h1, .shop h2.display { font-family: var(--font-display), Georgia, serif; }
+/* Gold actions, navy text: the brand pair. */
+.shop .gold-btn { background: #c79a3c; color: #1b1406; transition: background-color .2s, transform .2s; }
+.shop .gold-btn:hover { background: #d8ad52; }
+.shop .gold-btn:active { transform: translateY(1px); }
+.shop [data-slot='button'] { border-radius: 0.6rem; box-shadow: none; background-image: none; border-width: 1px; border-style: solid; }
+.shop [data-slot='button'][class*='from-primary'] { background-color: #c79a3c; border-color: #c79a3c; color: #1b1406; font-weight: 600; }
+.shop [data-slot='button'][class*='from-primary']:hover { background-color: #d8ad52; filter: none; }
 .shop [data-slot='button'][class*='from-destructive'] { background-color: #b42318; border-color: #b42318; }
-.shop [data-slot='button'][class*='bg-background'] { background-color: #fff; border-color: rgb(11 46 31 / 0.25); }
-.shop [data-slot='button'][class*='bg-background']:hover { border-color: #0f4a2f; }
-.shop [data-slot='input'], .shop textarea { background-color: #fff; border-color: rgb(11 46 31 / 0.2); box-shadow: none; }
-.shop a:focus-visible { outline: 2px solid #0f4a2f; outline-offset: 2px; border-radius: 4px; }
+.shop [data-slot='button'][class*='bg-background'] { background-color: #fff; border-color: rgb(20 33 61 / 0.22); }
+.shop [data-slot='button'][class*='bg-background']:hover { border-color: #14213d; }
+.shop [data-slot='input'], .shop textarea, .shop select { background-color: #fff; border-color: rgb(20 33 61 / 0.2); box-shadow: none; }
+.shop a:focus-visible, .shop button:focus-visible, .shop select:focus-visible, .shop input:focus-visible { outline: 2px solid #c79a3c; outline-offset: 2px; border-radius: 6px; }
+/* Motion: a slow drift on the hero photo, cards rise in. Off for people who ask for less motion. */
+@keyframes shop-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
+@keyframes shop-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.shop .hero-photo { animation: shop-drift 9s ease-out both; }
+.shop .rise { animation: shop-rise .6s cubic-bezier(.2,.7,.2,1) both; }
+.shop .tour-card { transition: transform .25s ease, box-shadow .25s ease; }
+.shop .tour-card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -18px rgb(14 22 38 / .45); }
+.shop .tour-card img { transition: transform .6s ease; }
+.shop .tour-card:hover img { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .shop .hero-photo, .shop .rise { animation: none; } .shop .tour-card, .shop .tour-card img { transition: none; } .shop .tour-card:hover, .shop .tour-card:hover img { transform: none; } }

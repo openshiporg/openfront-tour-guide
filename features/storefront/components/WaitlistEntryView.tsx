@@ -29,7 +29,7 @@ export function WaitlistEntryView() {
   }, [load])
 
   if (link === undefined) return <p className="text-sm text-muted-foreground">Loading…</p>
-  if (link === null) return <div className="space-y-3"><h1 className="text-2xl font-extrabold tracking-tight">Your waitlist place</h1><p className="text-sm">This page needs the private link you got when you joined the waitlist. <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/">See tours</Link>.</p></div>
+  if (link === null) return <div className="space-y-3"><h1 className="text-3xl font-semibold tracking-tight">Your waitlist place</h1><p className="text-sm">This page needs the private link you got when you joined the waitlist. <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/">See tours</Link>.</p></div>
   if (!e) return error ? <p className="text-sm text-rose-700" role="alert">{error}</p> : <p className="text-sm text-muted-foreground">Loading…</p>
 
   const book = async () => {
@@ -43,7 +43,7 @@ export function WaitlistEntryView() {
   const open = e.status === 'waiting' || e.status === 'offered'
   return (
     <div className="space-y-4">
-      <header className="space-y-1"><h1 className="text-2xl font-extrabold tracking-tight">{e.tourName}</h1><p className="text-sm text-muted-foreground">{when(e.startAt, e.timezone)}</p></header>
+      <header className="space-y-1"><h1 className="text-3xl font-semibold tracking-tight">{e.tourName}</h1><p className="text-sm text-muted-foreground">{when(e.startAt, e.timezone)}</p></header>
       <p className="text-sm font-semibold" role="status">{STATE[e.status] || e.status}{e.status === 'waiting' && e.position ? ` · position ${e.position}` : ''}</p>
       <p className="text-sm">{e.guestName} · party of {e.seats}</p>
       {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}

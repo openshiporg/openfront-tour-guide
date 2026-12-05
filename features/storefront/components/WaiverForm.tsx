@@ -18,7 +18,7 @@ export function WaiverForm({ token, waiver }: { token: string; waiver: any }) {
   if (done) return <p className="text-sm">Waiver signed for {waiver.participantName}.</p>
   return (
     <div className="space-y-3">
-      <h1 className="text-2xl font-extrabold tracking-tight">{waiver.name}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">{waiver.name}</h1>
       <p className="text-sm text-muted-foreground">{waiver.tourName} · {waiver.participantName} · version {waiver.version}</p>
       <p className="whitespace-pre-wrap rounded-lg border p-3 text-sm">{waiver.text}</p>
       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><Checkbox className="size-6" checked={guardian} onCheckedChange={(v) => setGuardian(v === true)} />Signing as parent or guardian</label>

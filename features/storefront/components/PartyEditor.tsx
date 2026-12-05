@@ -24,10 +24,10 @@ export function PartyEditor({ people, tickets, money, onChange }: { people: Part
         <legend className="text-sm font-medium">Who is coming</legend>
         {people.map((p) => (
           <label key={p.id} className="flex min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm min-h-11">
-            <input type="checkbox" className="size-5 shrink-0 accent-[#0f4a2f]" checked={keep.includes(p.id)} disabled={p.checkedIn} onChange={() => toggle(p.id)} aria-label={`Keep ${p.fullName}`} />
+            <input type="checkbox" className="size-5 shrink-0 accent-[#14213d]" checked={keep.includes(p.id)} disabled={p.checkedIn} onChange={() => toggle(p.id)} aria-label={`Keep ${p.fullName}`} />
             <span className="min-w-0 flex-1 truncate">{p.fullName}</span>
             {p.ticket && <span className="shrink-0 text-muted-foreground">{p.ticket}</span>}
-            {p.checkedIn && <span className="shrink-0 text-xs text-[#0b2e1f]/65">Checked in</span>}
+            {p.checkedIn && <span className="shrink-0 text-xs text-[#14213d]/65">Checked in</span>}
           </label>
         ))}
       </fieldset>

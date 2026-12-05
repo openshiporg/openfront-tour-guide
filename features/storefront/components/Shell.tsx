@@ -1,26 +1,39 @@
 import Link from 'next/link'
+import { Playfair_Display } from 'next/font/google'
 import { getOperatorName } from '../lib/data'
 import { StoreLogoMark } from './StoreLogoMark'
 import '../storefront.css'
 
+const display = Playfair_Display({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-display', display: 'swap' })
+
 export async function Shell({ children }: { children: React.ReactNode }) {
   const name = await getOperatorName()
   return (
-    <div className="shop min-h-screen bg-[#f6f6f4] text-[#0b2e1f]">
-      <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-3 sm:px-4">
-        <header className="flex flex-wrap items-center justify-between gap-x-6 px-5 py-3">
-          <Link href="/" className="flex min-h-11 items-center gap-2 text-base font-bold tracking-tight"><StoreLogoMark />{name}</Link>
-          <nav className="flex gap-6 text-sm font-medium">
-            <Link className="-mx-2 flex min-h-11 min-w-11 items-center justify-center px-2 hover:underline hover:underline-offset-4" href="/#tours">Tours</Link>
-            <Link className="flex min-h-11 items-center hover:underline hover:underline-offset-4" href="/lookup">Find booking</Link>
+    <div className={`shop ${display.variable} flex min-h-screen flex-col bg-[#f7f4ee] text-[#14213d]`}>
+      <header className="relative z-20 bg-[#0e1626] text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-5 py-2 sm:px-8">
+          <Link href="/" className="flex min-h-11 items-center gap-2.5 font-display text-xl font-semibold tracking-tight [&_[data-testid=store-logo-mark]]:size-6">
+            <StoreLogoMark />{name}
+          </Link>
+          <nav className="order-3 flex w-full gap-6 text-sm font-medium text-white/85 sm:order-none sm:w-auto sm:gap-8" aria-label="Main">
+            <Link className="flex min-h-11 items-center hover:text-white" href="/#tours">Tours</Link>
+            <Link className="flex min-h-11 items-center hover:text-white" href="/#meet">Meeting points</Link>
+            <Link className="flex min-h-11 items-center hover:text-white" href="/lookup">Find booking</Link>
           </nav>
-        </header>
-        <main className="flex-1">{children}</main>
-        <footer className="mx-5 mt-8 flex flex-wrap items-center justify-between gap-x-6 border-t border-[#0b2e1f]/15 py-4 text-sm text-[#0b2e1f]/75">
-          <p>{name}</p>
-          <p>Need to change or cancel? <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/lookup">Find your booking</Link></p>
-        </footer>
-      </div>
+          <Link href="/#tours" className="gold-btn inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold">Book a tour</Link>
+        </div>
+      </header>
+      <main className="flex-1">{children}</main>
+      <footer className="mt-16 bg-[#0e1626] text-white/75">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-5 py-8 text-sm sm:px-8">
+          <p className="font-display text-lg font-semibold text-white">{name}</p>
+          <nav className="flex flex-wrap gap-x-6" aria-label="Footer">
+            <Link className="inline-flex min-h-11 items-center hover:text-white" href="/#tours">Tours</Link>
+            <Link className="inline-flex min-h-11 items-center hover:text-white" href="/#meet">Meeting points</Link>
+            <Link className="inline-flex min-h-11 items-center hover:text-white" href="/lookup">Change or cancel a booking</Link>
+          </nav>
+        </div>
+      </footer>
     </div>
   )
 }
