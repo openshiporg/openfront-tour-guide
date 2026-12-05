@@ -43,7 +43,7 @@ export async function HomeScreen() {
       <section className="relative isolate overflow-hidden bg-[#0e1626] text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/storefront/guide-hero.jpg" alt="" width={1920} height={1280} loading="eager" fetchPriority="high" className="hero-photo absolute inset-0 -z-20 size-full object-cover object-[70%_center]" />
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(14,22,38,.88)_0%,rgba(14,22,38,.55)_45%,rgba(14,22,38,.05)_75%),linear-gradient(0deg,rgba(14,22,38,.7)_0%,rgba(14,22,38,0)_40%)]" />
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(14,22,38,.9)_0%,rgba(14,22,38,.6)_45%,rgba(14,22,38,.05)_75%)] max-sm:bg-[linear-gradient(180deg,rgba(14,22,38,.55)_0%,rgba(14,22,38,.82)_45%,rgba(14,22,38,.9)_100%),linear-gradient(0deg,rgba(14,22,38,.7)_0%,rgba(14,22,38,0)_40%)]" />
         <div className="mx-auto max-w-7xl px-5 pb-10 pt-16 sm:px-8 sm:pb-14 sm:pt-24 lg:pt-28">
           <div className="rise max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#e3c27a]">{name}</p>

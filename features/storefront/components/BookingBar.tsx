@@ -19,9 +19,9 @@ export function BookingBar({ tours }: { tours: { slug: string; name: string }[] 
     q.set('guests', guests)
     router.push(`/tours/${slug}?${q.toString()}#book`)
   }
-  const field = 'flex min-h-14 flex-1 items-center gap-3 px-4 py-2'
+  const field = 'flex min-h-16 flex-1 items-center gap-3 px-4 py-1'
   const label = 'block text-xs font-semibold uppercase tracking-wide text-[#14213d]/60'
-  const control = 'block w-full min-h-7 bg-transparent text-base font-medium text-[#14213d] outline-none sm:text-sm'
+  const control = 'block w-full min-h-11 bg-transparent text-base font-medium text-[#14213d] outline-none sm:text-sm'
   return (
     <form onSubmit={go} aria-label="Find a tour" className="grid overflow-hidden rounded-2xl bg-white text-[#14213d] shadow-[0_24px_60px_-24px_rgba(14,22,38,.55)] sm:flex sm:items-stretch sm:p-2">
       <label className={`${field} border-b border-[#14213d]/10 sm:border-b-0 sm:border-r`}>

@@ -42,7 +42,7 @@ export async function TourScreen({ params, searchParams }: { params: Promise<{ s
         <TourPhoto tour={tour} eager className="hero-photo absolute inset-0 -z-20 size-full" />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(14,22,38,.92)_0%,rgba(14,22,38,.45)_55%,rgba(14,22,38,.15)_100%)]" />
         <div className="mx-auto flex min-h-[22rem] max-w-7xl flex-col justify-end px-5 pb-8 pt-6 sm:min-h-[28rem] sm:px-8 sm:pb-12">
-          <Link href="/#tours" className="mb-auto inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-medium text-white/85 hover:text-white"><ArrowLeft className="size-4" aria-hidden />All tours</Link>
+          <Link href="/#tours" className="mb-auto inline-flex min-h-11 w-fit items-center gap-1.5 rounded-full bg-[#0e1626]/70 px-4 text-sm font-medium text-white backdrop-blur hover:bg-[#0e1626]/90"><ArrowLeft className="size-4" aria-hidden />All tours</Link>
           <p className="rise mt-10 text-xs font-semibold uppercase tracking-[0.22em] text-[#e3c27a]">{kindText[tour.kind] || 'Tour'}</p>
           <h1 className="rise mt-3 max-w-4xl text-4xl font-semibold leading-[1.05] tracking-tight [animation-delay:.08s] sm:text-6xl">{tour.name}</h1>
           <p className="rise mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/85 [animation-delay:.14s]">
