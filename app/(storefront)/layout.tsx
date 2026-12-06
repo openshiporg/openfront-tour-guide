@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import { Shell } from '@/features/storefront/components/Shell'
-import { getOperatorName } from '@/features/storefront/lib/data'
+import { operatorNameCached } from '@/features/storefront/lib/cached'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const name = await getOperatorName()
-  return { title: name, description: `Book tours and activities with ${name}` }
+  const name = await operatorNameCached()
+  const description = `Book tours and activities with ${name}`
+  return { title: name, description, openGraph: { title: name, description, type: 'website', siteName: name } }
 }
 
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {

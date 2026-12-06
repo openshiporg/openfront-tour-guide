@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, Clock, CloudRain, Compass, CreditCard, MapPin, ShieldCheck } from 'lucide-react'
-import { getOperatorName, getTours } from '../lib/data'
-import { money, hoursText, kindText } from '../lib/format'
+import { nextDeparture, operatorNameCached, toursCached } from '../lib/cached'
+import { money, hoursText, kindText, when } from '../lib/format'
 import { TourPhoto } from '../components/TourPhoto'
 import { BookingBar } from '../components/BookingBar'
 
@@ -27,7 +27,8 @@ function cityOf(tours: any[]) {
 }
 
 export async function HomeScreen() {
-  const [tours, name] = await Promise.all([getTours(), getOperatorName()])
+  const [tours, name] = await Promise.all([toursCached(), operatorNameCached()])
+  const next = Object.fromEntries(await Promise.all(tours.map(async (t: any) => [t.id, await nextDeparture(t.id)] as const)))
   const points = meetingPoints(tours)
   const city = cityOf(tours)
   const kinds = [...new Set(tours.map((t) => (kindText[t.kind] || 'Tour').toLowerCase()))]
@@ -42,7 +43,7 @@ export async function HomeScreen() {
     <div>
       <section className="relative isolate overflow-hidden bg-[#0e1626] text-white">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/storefront/guide-hero.jpg" alt="" width={1920} height={1280} loading="eager" fetchPriority="high" className="hero-photo absolute inset-0 -z-20 size-full object-cover object-[70%_center]" />
+        <picture><source type="image/webp" srcSet="/storefront/guide-hero-960.webp 960w, /storefront/guide-hero-1920.webp 1920w" sizes="100vw" /><img src="/storefront/guide-hero.jpg" alt="" width={1920} height={1280} loading="eager" fetchPriority="high" className="hero-photo absolute inset-0 -z-20 size-full object-cover object-[70%_center]" /></picture>
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(14,22,38,.9)_0%,rgba(14,22,38,.6)_45%,rgba(14,22,38,.05)_75%)] max-sm:bg-[linear-gradient(180deg,rgba(14,22,38,.55)_0%,rgba(14,22,38,.82)_45%,rgba(14,22,38,.9)_100%),linear-gradient(0deg,rgba(14,22,38,.7)_0%,rgba(14,22,38,0)_40%)]" />
         <div className="mx-auto max-w-7xl px-5 pb-10 pt-16 sm:px-8 sm:pb-14 sm:pt-24 lg:pt-28">
           <div className="rise max-w-2xl">
@@ -92,6 +93,7 @@ export async function HomeScreen() {
                       {t.meetingPoint?.name && <span className="inline-flex items-center gap-1.5"><MapPin className="size-4 text-[#9a7420]" aria-hidden />{t.meetingPoint.name}</span>}
                       <span className="inline-flex items-center gap-1.5"><Clock className="size-4 text-[#9a7420]" aria-hidden />{length(t)}</span>
                     </p>
+                    {next[t.id] && <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-[#f4ead4] px-3 py-1 text-xs font-semibold text-[#6b5010]">Next: {when(next[t.id] as string)}</p>}
                     <div className="mt-auto flex items-end justify-between gap-3 pt-5">
                       <p><span className="block text-xs text-[#14213d]/60">From</span><span className="text-2xl font-semibold">{fromPrice(t)}</span><span className="text-sm text-[#14213d]/60"> {privateOnly(t) ? 'per group' : 'per person'}</span></p>
                       <span className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#9a7420]">See times <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden /></span>

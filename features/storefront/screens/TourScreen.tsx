@@ -1,7 +1,9 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Check, Clock, MapPin, ShieldCheck, Users } from 'lucide-react'
-import { getTours, getAvailability } from '../lib/data'
+import { getAvailability } from '../lib/data'
+import { toursCached } from '../lib/cached'
+import { StickyBook } from '../components/StickyBook'
 import { hoursText, kindText, lines, money } from '../lib/format'
 import { describePolicy } from '../../keystone/lib/tour-self-service'
 import { TourPicker } from '../components/TourPicker'
@@ -20,7 +22,7 @@ function List({ title, items, mark = true }: { title: string; items: string[]; m
 export async function TourScreen({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams?: Promise<{ date?: string; guests?: string }> }) {
   const { slug } = await params
   const sp = (await searchParams) || {}
-  const tour = (await getTours()).find((t) => t.slug === slug)
+  const tour = (await toursCached()).find((t: any) => t.slug === slug)
   if (!tour) notFound()
   const from = new Date()
   const departures = await getAvailability(tour.id, from.toISOString(), new Date(from.getTime() + 60 * 86400000).toISOString())
@@ -36,8 +38,14 @@ export async function TourScreen({ params, searchParams }: { params: Promise<{ s
     tour.requiresWaiverId && { icon: ShieldCheck, k: 'Waiver', v: 'Each guest signs one after booking' },
   ].filter(Boolean) as { icon: any; k: string; v: string }[]
   const guests = Math.max(0, Math.min(10, parseInt(sp.guests || '', 10) || 0))
+  const unit = tour.kind === 'private_only' ? 'per group' : 'per person'
+  const prices = tour.ticketTypes.map((x: any) => x.priceCents)
+  // Structured data so search engines can show the tour with its price range and whether seats are open.
+  const ld = { '@context': 'https://schema.org', '@type': 'TouristTrip', name: tour.name, ...(tour.description ? { description: tour.description } : {}), ...(lowest > 0 ? { offers: { '@type': 'AggregateOffer', priceCurrency: tour.ticketTypes[0].currencyCode || 'USD', lowPrice: (lowest / 100).toFixed(2), highPrice: (Math.max(...prices) / 100).toFixed(2), offerCount: prices.length, availability: departures.some((d: any) => d.remaining > 0) ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' } } : {}) }
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).split('<').join(String.fromCharCode(92) + 'u003c') }} />
+      {lowest > 0 && departures.length > 0 && <StickyBook price={money(lowest, tour.ticketTypes[0].currencyCode)} unit={unit} />}
       <section className="relative isolate overflow-hidden bg-[#0e1626] text-white">
         <TourPhoto tour={tour} eager className="hero-photo absolute inset-0 -z-20 size-full" />
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(0deg,rgba(14,22,38,.92)_0%,rgba(14,22,38,.45)_55%,rgba(14,22,38,.15)_100%)]" />
@@ -56,7 +64,6 @@ export async function TourScreen({ params, searchParams }: { params: Promise<{ s
       <div className="mx-auto grid max-w-7xl gap-10 px-5 pt-8 sm:px-8 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-14">
         <div className="min-w-0 space-y-10">
           {tour.description && <p className="max-w-prose font-display text-xl leading-relaxed text-[#14213d] sm:text-2xl">{tour.description}</p>}
-          <a href="#book" className="gold-btn inline-flex min-h-12 items-center rounded-xl px-6 text-sm font-semibold lg:hidden">See times and book</a>
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             {facts.map(({ icon: Icon, k, v }) => (
               <div key={k} className="rounded-2xl bg-white p-4 ring-1 ring-[#14213d]/10">

@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { Playfair_Display } from 'next/font/google'
-import { getOperatorName } from '../lib/data'
+import { operatorNameCached } from '../lib/cached'
 import { StoreLogoMark } from './StoreLogoMark'
 import '../storefront.css'
 
 const display = Playfair_Display({ subsets: ['latin'], weight: ['600', '700'], variable: '--font-display', display: 'swap' })
 
 export async function Shell({ children }: { children: React.ReactNode }) {
-  const name = await getOperatorName()
+  const name = await operatorNameCached()
   return (
     <div className={`shop ${display.variable} flex min-h-screen flex-col bg-[#f7f4ee] text-[#14213d]`}>
       <header className="relative z-20 bg-[#0e1626] text-white">

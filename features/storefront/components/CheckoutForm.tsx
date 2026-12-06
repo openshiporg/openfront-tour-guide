@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { completeCheckout, giftCardBalance, startCheckout } from '../lib/data'
 import { money, when } from '../lib/format'
 
-function Pay({ bookingRef, email, onError }: { bookingRef: string; email: string; onError: (m: string) => void }) {
+function Pay({ bookingRef, email, amount, onError }: { bookingRef: string; email: string; amount: string; onError: (m: string) => void }) {
   const stripe = useStripe(); const elements = useElements()
   const [busy, setBusy] = React.useState(false)
   const pay = async () => {
@@ -24,7 +24,7 @@ function Pay({ bookingRef, email, onError }: { bookingRef: string; email: string
     // A full page load, so the card form and its background requests do not follow the guest onto the confirmation page.
     window.location.assign(`/bookings/${bookingRef}`)
   }
-  return <div className="space-y-3"><PaymentElement options={{ paymentMethodOrder: ['card'], layout: { type: 'accordion', defaultCollapsed: false, radios: false, spacedAccordionItems: false }, wallets: { applePay: 'never', googlePay: 'never', link: 'never' } }} /><Button className="h-11 w-full" disabled={busy || !stripe} onClick={pay}>Pay</Button></div>
+  return <div className="space-y-3"><PaymentElement options={{ paymentMethodOrder: ['card'], layout: { type: 'accordion', defaultCollapsed: false, radios: false, spacedAccordionItems: false }, wallets: { applePay: 'never', googlePay: 'never', link: 'never' } }} /><Button className="h-11 w-full" disabled={busy || !stripe} onClick={pay}>{busy ? 'Paying' : `Pay ${amount}`}</Button><p className="text-center text-xs text-[#14213d]/65">Card details go straight to Stripe</p></div>
 }
 
 export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { holdId: string; hold: any; publishableKey: string; photo?: React.ReactNode; pickup?: boolean }) {
@@ -82,6 +82,11 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
   const hh = Math.floor(ms / 3600000), mm = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0'), ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')
   return (
     <div className="space-y-5">
+      <ol className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide" aria-label="Checkout steps">
+        <li aria-current={!checkout ? 'step' : undefined} className={!checkout ? 'text-[#9a7420]' : 'text-[#14213d]/50'}>1 Your details</li>
+        <li aria-hidden className="h-px flex-1 bg-[#14213d]/15" />
+        <li aria-current={checkout ? 'step' : undefined} className={checkout ? 'text-[#9a7420]' : 'text-[#14213d]/50'}>2 Payment</li>
+      </ol>
       <header className="flex items-start gap-4">{photo}<div className="min-w-0"><h1 className="text-3xl font-semibold tracking-tight">{quote.tour.name}</h1><p className="mt-1 text-sm">{when(quote.tour.startAt, quote.tour.timezone)}</p>{quote.tour.meetingPoint && <p className="text-sm text-[#14213d]/75">Meet at {quote.tour.meetingPoint.name}{quote.tour.meetingPoint.address ? `, ${quote.tour.meetingPoint.address}` : ''}</p>}<p className="mt-1 text-sm text-[#14213d]/75" aria-live="off">{left === null ? 'Your seats are held' : left === 0 ? 'The hold has ended' : `Your seats are held for ${hh > 0 ? `${hh} h ${mm} min` : `${mm}:${ss}`}`}</p></div></header>
       <ul className="space-y-1 rounded-xl border border-[#14213d]/15 bg-white p-4 text-sm">{quote.lines.map((l: any, i: number) => <li key={i} className="flex justify-between gap-2"><span>{l.qty} × {l.name}</span><span className="font-mono">{money(l.unitPriceCents * l.qty, quote.currencyCode)}</span></li>)}
         {quote.discountCents > 0 && <li className="flex justify-between"><span>Discount</span><span className="font-mono">−{money(quote.discountCents, quote.currencyCode)}</span></li>}
@@ -121,7 +126,7 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
           <Button className="h-11 w-full" disabled={left === 0 || !lead.name || !lead.email} onClick={begin}>{giftCents >= quote.totalCents && quote.totalCents > 0 ? 'Book with gift card' : 'Continue to payment'}</Button>
         </div>
       ) : stripePromise ? (
-        <Elements stripe={stripePromise} options={{ clientSecret: checkout.clientSecret }}><Pay bookingRef={checkout.bookingRef} email={lead.email} onError={setError} />{error && <p className="mt-2 text-sm text-rose-700">{error}</p>}</Elements>
+        <Elements stripe={stripePromise} options={{ clientSecret: checkout.clientSecret }}><Pay bookingRef={checkout.bookingRef} email={lead.email} amount={money(checkout.cardCents ?? quote.totalCents, quote.currencyCode)} onError={setError} />{error && <p className="mt-2 text-sm text-rose-700">{error}</p>}</Elements>
       ) : <p className="text-sm text-rose-700">Payments are not configured.</p>}
     </div>
   )
