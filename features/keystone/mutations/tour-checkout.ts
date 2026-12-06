@@ -212,7 +212,7 @@ async function bookingView(prisma: any, booking: any) {
   const meeting = full.departure?.tour?.meetingPoint;
   return {
     bookingRef: full.bookingRef, manageToken: manageToken(full.id, full.manageTokenVersion), status: full.status, totalCents: full.totalCents, refundedCents: full.refundedCents, currencyCode: full.currencyCode, seats: full.seats,
-    tourName: full.tourSnapshot?.name || full.departure?.tour?.name, startAt: full.departure?.startAt, endAt: full.departure?.endAt, timezone: full.tourSnapshot?.timezone,
+    tourName: full.tourSnapshot?.name || full.departure?.tour?.name, startAt: full.departure?.startAt, endAt: full.departure?.endAt, timezone: full.tourSnapshot?.timezone, whatToBring: full.departure?.tour?.whatToBring || '',
     meetingPoint: meeting ? { name: meeting.name, address: meeting.address, instructions: meeting.instructions, mapLink: meeting.mapLink } : full.tourSnapshot?.meetingPoint || null,
     lines: full.lines.map((l: any) => ({ name: l.name, qty: l.qty, unitPriceCents: l.unitPriceCents, kind: l.kind })),
     participants: full.participants.map((p: any) => ({ participantId: p.id, fullName: p.fullName, waiverStatus: p.waiverStatus, checkInStatus: p.checkInStatus })),
