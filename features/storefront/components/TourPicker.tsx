@@ -57,8 +57,8 @@ export function TourPicker({ tour, departures, initialDate = '', initialGuests =
   const step = (set: typeof setQty, id: string, delta: number) => set((s) => ({ ...s, [id]: Math.max(0, (s[id] || 0) + delta) }))
 
   return (
-    <div className="space-y-5">
-      <section className="space-y-2">
+    <div className="min-w-0 space-y-5">
+      <section className="min-w-0 space-y-2">
         <h2 className="text-base font-bold">{departures.length ? 'Choose a date' : 'No dates on sale'}</h2>
         {!departures.length && <p className="text-sm text-[#14213d]/75">Nothing is scheduled in the next 60 days.</p>}
         {nextDays.length > 1 && <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Next dates">

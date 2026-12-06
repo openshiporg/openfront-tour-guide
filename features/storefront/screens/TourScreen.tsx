@@ -96,7 +96,7 @@ export async function TourScreen({ params, searchParams }: { params: Promise<{ s
             </div>
           )}
         </div>
-        <aside id="book" className="scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
+        <aside id="book" className="min-w-0 scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
           <div className="overflow-hidden rounded-2xl bg-white shadow-[0_24px_60px_-30px_rgba(14,22,38,.5)] ring-1 ring-[#14213d]/10">
             <div className="bg-[#0e1626] px-5 py-4 text-white">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#e3c27a]">Book this tour</p>
