@@ -50,7 +50,7 @@ export async function ensureTourOnboardingRecord(_r: any, { entity, data }: { en
         tour = await p.tour.create({ data: {
           name: data.name, slug: data.slug, kind: data.kind, description: data.description, durationMinutes: data.durationMinutes, minParticipants: data.minParticipants, maxParticipants: data.maxParticipants, guideRatio: data.guideRatio,
           requiresResourceKind: data.resource, minAge: data.minAge || 0, status: 'active', timezone: 'America/New_York', requiredCertifications: data.certs || [],
-          meetingPointId: data.meetingPointId, cancellationPolicyId: data.policyId, requiresWaiverId: data.waiverId || undefined, highlights: [],
+          meetingPointId: data.meetingPointId, cancellationPolicyId: data.policyId, requiresWaiverId: data.waiverId || undefined, highlights: data.highlights || [], inclusions: data.inclusions || [], exclusions: data.exclusions || [], whatToBring: data.whatToBring || '', fitnessLevel: data.fitnessLevel || '',
           ticketTypes: { create: data.tickets.map((t: any) => ({ name: t.name, priceCents: t.priceCents, seatsUsed: t.seatsUsed || 1, minAge: t.minAge, maxAge: t.maxAge })) },
           addOns: { create: (data.addOns || []).map((a: any) => ({ name: a.name, priceCents: a.priceCents, perPerson: a.perPerson })) },
         } });
