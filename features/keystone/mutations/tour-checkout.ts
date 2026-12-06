@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { command, audit, authorize, hashToken, assertProof, humanCode, derivedToken, manageToken, lockTransactionKey, departureOccupancy, occupancyNumbers, userFacingError } from '../lib/tour-command';
 import { fastOperatorBooking } from './tour-operator-booking';
+import { sendBookingConfirmationEmail } from '../lib/mail';
 import { placeHold } from './tour-catalog';
 import { createPayment, getPaymentStatus, refundPayment } from '../utils/paymentProviderAdapter';
 import { getPublicPaymentProviderConfig } from '../utils/paymentProviderConfig';
@@ -196,7 +197,39 @@ export async function finalizeBookingPayment(prisma: any, bookingId: string, act
     if (cardCents > 0) await issueRefund(prisma, { bookingId: booking.id, amount: cardCents, reason: failure, key: `late-pay:${booking.id}`, actorId: null, cancel: true });
     throw new Error(failure);
   }
+  if (confirmed?.status === 'confirmed') void emailBookingConfirmation(prisma, booking.id);
   return confirmed;
+}
+// One confirmation email per booking. The audit row is the claim: it is written under a lock before sending, so the webhook and the
+// browser finishing the same payment cannot both send. A mail failure never undoes a paid booking.
+export async function emailBookingConfirmation(prisma: any, bookingId: string) {
+  try {
+    const claimed = await prisma.$transaction(async (tx: any) => {
+      await lockTransactionKey(tx, `booking-mail:${bookingId}`);
+      if (await tx.auditEvent.findFirst({ where: { action: 'booking.confirmation_emailed', targetId: bookingId }, select: { id: true } })) return false;
+      await audit(tx, null, 'booking.confirmation_emailed', 'Booking', bookingId, null, null);
+      return true;
+    });
+    if (!claimed) return false;
+    const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { lines: true, departure: { include: { tour: { include: { meetingPoint: true } } } } } });
+    if (!b || b.status !== 'confirmed' || !b.guestEmail) return false;
+    const store = (await prisma.storeSettings.findFirst({ select: { name: true } }))?.name || 'Tours';
+    const zone = b.tourSnapshot?.timezone || 'America/New_York', code = b.currencyCode;
+    const cash = (cents: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: code }).format((cents || 0) / 100);
+    const start: Date = b.departure.startAt, end: Date = b.departure.endAt || new Date(start.getTime() + 2 * 3600000);
+    const base = (process.env.SMTP_STORE_LINK || process.env.NEXT_PUBLIC_APP_URL || '').replace(/\/$/, '');
+    const meeting = b.departure?.tour?.meetingPoint || b.tourSnapshot?.meetingPoint || null;
+    return await sendBookingConfirmationEmail({
+      to: b.guestEmail, storeName: store, guestName: String(b.guestName || '').split(' ')[0], bookingRef: b.bookingRef, tourName: b.tourSnapshot?.name || b.departure?.tour?.name,
+      whenText: new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(start),
+      startAt: start, endAt: end, seats: b.seats,
+      lines: b.lines.map((l: any) => ({ name: l.name, qty: l.qty, amount: cash(l.totalCents) })),
+      totals: [...(b.discountCents > 0 ? [{ label: 'Discount', value: '-' + cash(b.discountCents) }] : []), ...(b.taxCents > 0 ? [{ label: 'Tax', value: cash(b.taxCents) }] : []), { label: 'Total paid', value: cash(b.totalCents) }],
+      meetingPoint: meeting ? { name: meeting.name, address: meeting.address, instructions: meeting.instructions, mapLink: meeting.mapLink } : null,
+      whatToBring: b.departure?.tour?.whatToBring || '',
+      viewUrl: `${base}/bookings/${b.bookingRef}?email=${encodeURIComponent(b.guestEmail)}`, manageUrl: `${base}/manage#${b.bookingRef}.${manageToken(b.id, b.manageTokenVersion)}`,
+    });
+  } catch (error) { console.error('Booking confirmation email failed', bookingId, error); return false; }
 }
 export async function completeBookingCheckout(_r: any, args: any, context: any) {
   const i = args.input;
