@@ -8,6 +8,19 @@ Openfront Tour Guide is a self-hostable booking and operations application for t
 
 **Documentation:** [docs.openship.org/docs/openfront/tour-guide](https://docs.openship.org/docs/openfront/tour-guide)
 
+## Demo
+
+| | |
+|---|---|
+| **Storefront** | [tour-guide.openship.org](https://tour-guide.openship.org) |
+| **Dashboard** | [tour-guide.openship.org/dashboard](https://tour-guide.openship.org/dashboard) |
+| **User** | `harborlights@openship.org` |
+| **Password** | `4YS3WxtePhaQLhVzub8NPr` |
+
+[Learn more →](https://openship.org/products/openfront-tour-guide)
+
+[Documentation →](https://docs.openship.org/docs/openfront/tour-guide/)
+
 ## Live app
 
 | | |
