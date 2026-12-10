@@ -4,6 +4,8 @@ body:has(.shop) { --primary: #c79a3c; --primary-foreground: #1b1406; --ring: #14
 .shop { font-variant-numeric: tabular-nums; }
 .shop .font-mono { font-family: inherit; }
 .shop .font-display, .shop h1, .shop h2.display { font-family: var(--font-display), Georgia, serif; }
+/* On the home page the header lies over the hero photo instead of sitting above it. */
+.shop:has([data-home-hero]) .site-header { position: absolute; inset-inline: 0; top: 0; background: transparent; }
 /* Gold actions, navy text: the brand pair. */
 .shop .gold-btn { background: #c79a3c; color: #1b1406; transition: background-color .2s, transform .2s; }
 .shop .gold-btn:hover { background: #d8ad52; }

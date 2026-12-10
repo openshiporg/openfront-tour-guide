@@ -10,7 +10,7 @@ export async function Shell({ children }: { children: React.ReactNode }) {
   const name = await operatorNameCached()
   return (
     <div className={`shop ${display.variable} flex min-h-screen flex-col bg-[#f7f4ee] text-[#14213d]`}>
-      <header className="relative z-20 bg-[#0e1626] text-white">
+      <header className="site-header relative z-20 bg-[#0e1626] text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-1 px-5 py-2 sm:px-8">
           <Link href="/" className="flex min-h-11 items-center gap-2.5 font-display text-xl font-semibold tracking-tight [&_[data-testid=store-logo-mark]]:size-6">
             <StoreLogoMark />{name}
