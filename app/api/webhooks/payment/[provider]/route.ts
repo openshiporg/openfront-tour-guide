@@ -32,6 +32,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const changed = await prisma.booking.findUnique({ where: { id: change.bookingId } })
         // A change that can't apply (seats gone) is refunded inside finishPartyChange; that is a handled outcome, not a retry.
         await finishPartyChange(prisma, changed, change, `webhook:${eventKey}`).catch((error: any) => { if (/could not be made|seats were taken|was cancelled/i.test(String(error?.message))) return null; throw error })
+      } else if (!booking && !(await ours(prisma, parsed.resource))) {
+        // The provider account can be shared with other apps. A payment this store never started is not ours to retry: answer 200 and record it as ignored.
+        await prisma.paymentWebhookEvent.update({ where: { eventKey }, data: { status: 'ignored', error: 'Not a payment from this store', processedAt: new Date(), attempts: { increment: 1 } } })
+        return NextResponse.json({ received: true, ignored: true })
       } else {
         if (!booking) throw new Error('Payment correlation pending')
         await finalizeBookingPayment(prisma, booking.id, null, `webhook:${eventKey}`)
@@ -40,7 +44,15 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     await prisma.paymentWebhookEvent.update({ where: { eventKey }, data: { status: parsed.type === 'payment_intent.succeeded' ? 'processed' : 'ignored', processedAt: new Date(), attempts: { increment: 1 } } })
     return NextResponse.json({ received: true })
   } catch (error: any) {
+    console.error('Payment webhook failed', eventKey, parsed.type, error?.message || error)
     await prisma.paymentWebhookEvent.updateMany({ where: { eventKey, status: { not: 'processed' } }, data: { status: 'failed', error: String(error?.message || 'failed').slice(0, 300), attempts: { increment: 1 } } })
     return NextResponse.json({ error: 'Retry' }, { status: 500 })
   }
+}
+
+// Every payment this store starts carries its booking id in the provider metadata; a payment without one of our bookings came from elsewhere.
+async function ours(prisma: any, resource: any) {
+  const id = resource?.metadata?.orderId
+  if (!id) return false
+  return !!(await prisma.booking.findUnique({ where: { id: String(id) }, select: { id: true } }))
 }
