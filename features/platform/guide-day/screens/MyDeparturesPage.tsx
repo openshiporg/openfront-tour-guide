@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { PageContainer } from '@/features/dashboard/components/PageContainer'
 import { StatusLabel } from '../../components/StatusLabel'
 import { dayIn, timeIn } from '../../lib/format'
+import { OfferButtons } from '../components/OfferButtons'
 import { getMyDepartures } from '../actions/guideDay'
 import { loadOperatorZone } from '@/features/platform/lib/operator-zone'
 
@@ -18,7 +19,16 @@ export async function MyDeparturesPage() {
           : !data.guide ? <p className="text-sm text-muted-foreground">Your login is not linked to a guide profile yet, so there is no schedule to show. Ask an operations manager to link your login to your guide profile.</p>
           : <>
             <p><Link href="/dashboard/platform/pickup-day" className="inline-flex h-11 items-center rounded-md border px-3 text-sm">Pickup sheet for the day</Link></p>
-            <p className="text-sm text-muted-foreground">{data.guide.name}: departures you have accepted in the next 14 days. Offers you have not answered yet are not listed here; ask an operations manager about them.</p>
+            <p className="text-sm text-muted-foreground">{data.guide.name}: departures you have accepted in the next 14 days. Offers you have not answered are listed below.</p>
+            {!!data.offers?.length && <section className="space-y-2" aria-label="Offers">
+              <h2 className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Offers waiting for your answer</h2>
+              <ul className="space-y-2">{data.offers.map((o) => (
+                <li key={o.assignmentId} className="min-w-0 rounded-xl border p-3 text-sm" data-my-offer={o.assignmentId}>
+                  <p className="break-words font-semibold">{dayIn(o.startAt)} {timeIn(o.startAt)} · {o.tourName}</p>
+                  <p className="mt-1 text-muted-foreground">{o.role} · pay ${(o.payCents / 100).toFixed(2)}</p>
+                  <OfferButtons assignmentId={o.assignmentId} />
+                </li>))}</ul>
+            </section>}
             {[...days.entries()].map(([day, rows]) => (
               <section key={day} className="space-y-2" aria-label={day}>
                 <h2 className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{day}</h2>

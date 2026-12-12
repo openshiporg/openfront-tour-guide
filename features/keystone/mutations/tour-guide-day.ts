@@ -32,7 +32,13 @@ export async function myDepartures(_r: any, args: any, context: any) {
       ]);
       out.push({ id: d.id, startAt: d.startAt, endAt: d.endAt, status: d.status, tourName: d.tour.name, meetingPoint: d.tour.meetingPoint?.name || null, role: a.role, assignmentStatus: a.status, guests: agg._sum.seats || 0, bookings: agg._count, waiverGaps: gaps });
     }
-    return { guide, departures: out };
+    const offered = await db.guideAssignment.findMany({
+      where: { guideId: guide.id, status: 'offered', departure: { startAt: { gte: new Date() }, status: { notIn: ['cancelled', 'weather_cancelled'] } } },
+      orderBy: { departure: { startAt: 'asc' } }, take: 50,
+      include: { departure: { include: { tour: { select: { name: true } } } } },
+    });
+    const offers = offered.map((a: any) => ({ assignmentId: a.id, departureId: a.departureId, startAt: a.departure.startAt, tourName: a.departure.tour.name, role: a.role, payCents: a.payCents }));
+    return { guide, departures: out, offers };
   } catch (e) { throw userFacingError(e); }
 }
 
