@@ -66,7 +66,7 @@ export function ManageBooking() {
             {b.options.length === 0 ? <p className="text-sm text-muted-foreground">No other departure of this tour has room for your party at the same price.</p> : (
               <>
                 <p className="text-sm text-muted-foreground">Same tour, same price. Pick a new time:</p>
-                <select aria-label="New departure time" className="h-12 w-full min-w-0 rounded-xl border border-[#14213d]/20 bg-white px-3 text-base" value={pick} onChange={(e) => setPick(e.target.value)}>
+                <select aria-label="New departure time" className="h-12 w-full min-w-0 rounded-xl border border-[#103c36]/20 bg-white px-3 text-base" value={pick} onChange={(e) => setPick(e.target.value)}>
                   <option value="">Choose a time ({b.options.length} available)</option>
                   {b.options.map((o: any) => <option key={o.id} value={o.id}>{when(o.startAt, b.timezone)}</option>)}
                 </select>

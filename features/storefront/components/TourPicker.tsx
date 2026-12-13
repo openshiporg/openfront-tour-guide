@@ -60,17 +60,17 @@ export function TourPicker({ tour, departures, initialDate = '', initialGuests =
     <div className="min-w-0 space-y-5">
       <section className="min-w-0 space-y-2">
         <h2 className="text-base font-bold">{departures.length ? 'Choose a date' : 'No dates on sale'}</h2>
-        {!departures.length && <p className="text-sm text-[#14213d]/75">Nothing is scheduled in the next 60 days.</p>}
+        {!departures.length && <p className="text-sm text-[#103c36]/75">Nothing is scheduled in the next 60 days.</p>}
         {nextDays.length > 1 && <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Next dates">
           {nextDays.map((ymd) => { const [y, m, d] = ymd.split('-').map(Number); const date = new Date(y, m - 1, d); const left = seatsOn(ymd); const on = !!day && ymdOf(day) === ymd
-            return <button key={ymd} type="button" data-day={ymd} aria-pressed={on} aria-label={`${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${left > 0 ? 'seats open' : 'full'}`} onClick={() => pickDay(date)} className={`flex min-h-[4.5rem] min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-2 transition-colors ${on ? 'border-[#14213d] bg-[#14213d] text-white' : left > 0 ? 'border-[#14213d]/20 bg-white hover:border-[#14213d]' : 'border-[#14213d]/10 bg-[#f7f4ee] text-[#14213d]/45'}`}><span className="text-[11px] font-semibold uppercase tracking-wide opacity-75">{date.toLocaleDateString('en-US', { weekday: 'short' })}</span><span className="font-display text-xl font-semibold leading-none">{d}</span><span className="text-[11px] opacity-75">{left > 0 ? date.toLocaleDateString('en-US', { month: 'short' }) : 'Full'}</span></button> })}
+            return <button key={ymd} type="button" data-day={ymd} aria-pressed={on} aria-label={`${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${left > 0 ? 'seats open' : 'full'}`} onClick={() => pickDay(date)} className={`flex min-h-[4.5rem] min-w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-2 transition-colors ${on ? 'border-[#103c36] bg-[#103c36] text-white' : left > 0 ? 'border-[#103c36]/20 bg-white hover:border-[#103c36]' : 'border-[#103c36]/10 bg-[#f7f4ee] text-[#103c36]/45'}`}><span className="text-[11px] font-semibold uppercase tracking-wide opacity-75">{date.toLocaleDateString('en-US', { weekday: 'short' })}</span><span className="font-display text-xl font-semibold leading-none">{d}</span><span className="text-[11px] opacity-75">{left > 0 ? date.toLocaleDateString('en-US', { month: 'short' }) : 'Full'}</span></button> })}
         </div>}
         {departures.length > 0 && <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
           <PopoverTrigger asChild><Button variant="outline" className="h-11">{day ? day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) : 'Open calendar'}</Button></PopoverTrigger>
           <PopoverContent className="w-auto p-0"><Calendar classNames={{ day: 'size-11', day_button: 'size-11', weekday: 'size-11', button_previous: 'size-11', button_next: 'size-11', month_caption: 'h-11 mx-11' }} mode="single" selected={day} onSelect={(d) => { setDay(d); setDepartureId(''); if (d) setCalendarOpen(false) }} disabled={(d) => !days.has(new Intl.DateTimeFormat('en-CA').format(d))} /></PopoverContent>
         </Popover>}
-        {day && startDay && initialDate && startDay !== initialDate && new Intl.DateTimeFormat('en-CA').format(day) === startDay && <p className="pt-1 text-sm text-[#14213d]/75">No times on the day you picked. This is the next day with times.</p>}
-        {day && <p className="pt-1 text-sm text-[#14213d]/75">Times that day</p>}
+        {day && startDay && initialDate && startDay !== initialDate && new Intl.DateTimeFormat('en-CA').format(day) === startDay && <p className="pt-1 text-sm text-[#103c36]/75">No times on the day you picked. This is the next day with times.</p>}
+        {day && <p className="pt-1 text-sm text-[#103c36]/75">Times that day</p>}
         <div className="flex flex-wrap gap-2">
           {slots.map((d) => <Button key={d.id} className="h-11" variant={departureId === d.id ? 'default' : 'outline'} onClick={() => { setDepartureId(d.id); setJoined(null) }}>{when(d.startAt).split(', ').pop()} · {d.remaining > 0 ? (d.remaining <= 4 ? `Only ${d.remaining} left` : `${d.remaining} left`) : 'full'}</Button>)}
         </div>
@@ -79,7 +79,7 @@ export function TourPicker({ tour, departures, initialDate = '', initialGuests =
         <section className="space-y-3">
           <h2 className="text-base font-bold">Tickets</h2>
           {tour.ticketTypes.map((t: any) => (
-            <div key={t.id} className="flex items-center justify-between gap-2"><span className="text-sm">{t.name} · {money(price(t), t.currencyCode)}{price(t) !== t.priceCents && <s className="ml-1 text-[#14213d]/55">{money(t.priceCents, t.currencyCode)}</s>}</span><span className="flex items-center gap-2"><Button size="icon" className="size-11" variant="outline" aria-label={`Fewer ${t.name}`} onClick={() => step(setQty, t.id, -1)}>−</Button><span className="w-6 text-center font-mono">{qty[t.id] || 0}</span><Button size="icon" className="size-11" variant="outline" aria-label={`More ${t.name}`} onClick={() => step(setQty, t.id, 1)}>+</Button></span></div>
+            <div key={t.id} className="flex items-center justify-between gap-2"><span className="text-sm">{t.name} · {money(price(t), t.currencyCode)}{price(t) !== t.priceCents && <s className="ml-1 text-[#103c36]/55">{money(t.priceCents, t.currencyCode)}</s>}</span><span className="flex items-center gap-2"><Button size="icon" className="size-11" variant="outline" aria-label={`Fewer ${t.name}`} onClick={() => step(setQty, t.id, -1)}>−</Button><span className="w-6 text-center font-mono">{qty[t.id] || 0}</span><Button size="icon" className="size-11" variant="outline" aria-label={`More ${t.name}`} onClick={() => step(setQty, t.id, 1)}>+</Button></span></div>
           ))}
           {tour.addOns.length > 0 && <h2 className="pt-2 text-base font-bold">Add-ons</h2>}
           {tour.addOns.map((a: any) => (
@@ -88,7 +88,7 @@ export function TourPicker({ tour, departures, initialDate = '', initialGuests =
           {!waitlist && <Input aria-label="Promo code" placeholder="Promo code (optional)" value={promo} onChange={(e) => setPromo(e.target.value.toUpperCase())} />}
           {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
           {!waitlist && <Button className="h-11 w-full" disabled={busy || !chosen.length} onClick={reserve}>Hold seats · {money(total)}</Button>}
-          {!waitlist && <p className="text-center text-xs text-[#14213d]/65">Held for 10 minutes. No charge yet.</p>}
+          {!waitlist && <p className="text-center text-xs text-[#103c36]/65">Held for 10 minutes. No charge yet.</p>}
           {waitlist && !joined && (
             <div className="space-y-2 border-t pt-3" aria-label="Waitlist">
               <h2 className="text-base font-bold">Join the waitlist</h2>

@@ -24,7 +24,7 @@ function Pay({ bookingRef, email, amount, onError }: { bookingRef: string; email
     // A full page load, so the card form and its background requests do not follow the guest onto the confirmation page.
     window.location.assign(`/bookings/${bookingRef}`)
   }
-  return <div className="space-y-3"><PaymentElement options={{ paymentMethodOrder: ['card'], layout: { type: 'accordion', defaultCollapsed: false, radios: false, spacedAccordionItems: false }, wallets: { applePay: 'never', googlePay: 'never', link: 'never' } }} /><Button className="h-11 w-full" disabled={busy || !stripe} onClick={pay}>{busy ? 'Paying' : `Pay ${amount}`}</Button><p className="text-center text-xs text-[#14213d]/65">Card details go straight to Stripe</p></div>
+  return <div className="space-y-3"><PaymentElement options={{ paymentMethodOrder: ['card'], layout: { type: 'accordion', defaultCollapsed: false, radios: false, spacedAccordionItems: false }, wallets: { applePay: 'never', googlePay: 'never', link: 'never' } }} /><Button className="h-11 w-full" disabled={busy || !stripe} onClick={pay}>{busy ? 'Paying' : `Pay ${amount}`}</Button><p className="text-center text-xs text-[#103c36]/65">Card details go straight to Stripe</p></div>
 }
 
 export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { holdId: string; hold: any; publishableKey: string; photo?: React.ReactNode; pickup?: boolean }) {
@@ -83,12 +83,12 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
   return (
     <div className="space-y-5">
       <ol className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide" aria-label="Checkout steps">
-        <li aria-current={!checkout ? 'step' : undefined} className={!checkout ? 'text-[#9a7420]' : 'text-[#14213d]/50'}>1 Your details</li>
-        <li aria-hidden className="h-px flex-1 bg-[#14213d]/15" />
-        <li aria-current={checkout ? 'step' : undefined} className={checkout ? 'text-[#9a7420]' : 'text-[#14213d]/50'}>2 Payment</li>
+        <li aria-current={!checkout ? 'step' : undefined} className={!checkout ? 'text-[#ae4026]' : 'text-[#103c36]/50'}>1 Your details</li>
+        <li aria-hidden className="h-px flex-1 bg-[#103c36]/15" />
+        <li aria-current={checkout ? 'step' : undefined} className={checkout ? 'text-[#ae4026]' : 'text-[#103c36]/50'}>2 Payment</li>
       </ol>
-      <header className="flex items-start gap-4">{photo}<div className="min-w-0"><h1 className="text-3xl font-semibold tracking-tight">{quote.tour.name}</h1><p className="mt-1 text-sm">{when(quote.tour.startAt, quote.tour.timezone)}</p>{quote.tour.meetingPoint && <p className="text-sm text-[#14213d]/75">Meet at {quote.tour.meetingPoint.name}{quote.tour.meetingPoint.address ? `, ${quote.tour.meetingPoint.address}` : ''}</p>}<p className="mt-1 text-sm text-[#14213d]/75" aria-live="off">{left === null ? 'Your seats are held' : left === 0 ? 'The hold has ended' : `Your seats are held for ${hh > 0 ? `${hh} h ${mm} min` : `${mm}:${ss}`}`}</p></div></header>
-      <ul className="space-y-1 rounded-xl border border-[#14213d]/15 bg-white p-4 text-sm">{quote.lines.map((l: any, i: number) => <li key={i} className="flex justify-between gap-2"><span>{l.qty} × {l.name}</span><span className="font-mono">{money(l.unitPriceCents * l.qty, quote.currencyCode)}</span></li>)}
+      <header className="flex items-start gap-4">{photo}<div className="min-w-0"><h1 className="text-3xl font-semibold tracking-tight">{quote.tour.name}</h1><p className="mt-1 text-sm">{when(quote.tour.startAt, quote.tour.timezone)}</p>{quote.tour.meetingPoint && <p className="text-sm text-[#103c36]/75">Meet at {quote.tour.meetingPoint.name}{quote.tour.meetingPoint.address ? `, ${quote.tour.meetingPoint.address}` : ''}</p>}<p className="mt-1 text-sm text-[#103c36]/75" aria-live="off">{left === null ? 'Your seats are held' : left === 0 ? 'The hold has ended' : `Your seats are held for ${hh > 0 ? `${hh} h ${mm} min` : `${mm}:${ss}`}`}</p></div></header>
+      <ul className="space-y-1 rounded-xl border border-[#103c36]/15 bg-white p-4 text-sm">{quote.lines.map((l: any, i: number) => <li key={i} className="flex justify-between gap-2"><span>{l.qty} × {l.name}</span><span className="font-mono">{money(l.unitPriceCents * l.qty, quote.currencyCode)}</span></li>)}
         {quote.discountCents > 0 && <li className="flex justify-between"><span>Discount</span><span className="font-mono">−{money(quote.discountCents, quote.currencyCode)}</span></li>}
         {quote.taxCents > 0 && <li className="flex justify-between"><span>Tax</span><span className="font-mono">{money(quote.taxCents, quote.currencyCode)}</span></li>}
         <li className="flex justify-between border-t pt-1 font-semibold"><span>Total</span><span className="font-mono">{money(quote.totalCents, quote.currencyCode)}</span></li>
@@ -113,8 +113,8 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
             </div>
           ))}
           {pickup && <Input aria-label="Pickup location" placeholder="Pickup location, if you want to be collected (optional)" value={lead.pickupLocation} onChange={(e) => setLead({ ...lead, pickupLocation: e.target.value })} />}
-          <textarea aria-label="Requests for the guide" placeholder="Anything the guide should know? (optional)" rows={2} maxLength={1000} className="w-full rounded-xl border px-4 py-2.5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-[#14213d]/50 sm:text-sm" value={lead.specialRequests} onChange={(e) => setLead({ ...lead, specialRequests: e.target.value })} />
-          <div className="space-y-2 border-t border-[#14213d]/15 pt-3">
+          <textarea aria-label="Requests for the guide" placeholder="Anything the guide should know? (optional)" rows={2} maxLength={1000} className="w-full rounded-xl border px-4 py-2.5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-[#103c36]/50 sm:text-sm" value={lead.specialRequests} onChange={(e) => setLead({ ...lead, specialRequests: e.target.value })} />
+          <div className="space-y-2 border-t border-[#103c36]/15 pt-3">
             {!giftOpen && !gift ? <button type="button" className="flex h-11 items-center text-sm underline underline-offset-4" onClick={() => setGiftOpen(true)}>Have a gift card?</button> : gift ? (
               <p className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Gift card ····{gift.last4} pays {money(giftCents, quote.currencyCode)}{gift.balanceCents > giftCents ? `, ${money(gift.balanceCents - giftCents, quote.currencyCode)} stays on the card` : ''}</span><button type="button" className="underline underline-offset-4" onClick={() => { setGift(null); setGiftCode('') }}>Remove</button></p>
             ) : (
