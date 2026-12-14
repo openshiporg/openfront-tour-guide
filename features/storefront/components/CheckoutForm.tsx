@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
@@ -24,7 +25,7 @@ function Pay({ bookingRef, email, amount, onError }: { bookingRef: string; email
     // A full page load, so the card form and its background requests do not follow the guest onto the confirmation page.
     window.location.assign(`/bookings/${bookingRef}`)
   }
-  return <div className="space-y-3"><PaymentElement options={{ paymentMethodOrder: ['card'], layout: { type: 'accordion', defaultCollapsed: false, radios: false, spacedAccordionItems: false }, wallets: { applePay: 'never', googlePay: 'never', link: 'never' } }} /><Button className="h-11 w-full" disabled={busy || !stripe} onClick={pay}>{busy ? 'Paying' : `Pay ${amount}`}</Button><p className="text-center text-xs text-[#103c36]/65">Card details go straight to Stripe</p></div>
+  return <div className="space-y-3"><PaymentElement options={{ paymentMethodOrder: ['card'], layout: { type: 'accordion', defaultCollapsed: false, radios: false, spacedAccordionItems: false }, wallets: { applePay: 'never', googlePay: 'never', link: 'never' } }} /><Button className="h-11 w-full" disabled={busy || !stripe} onClick={pay}>{busy ? 'Paying' : `Pay ${amount}`}</Button><p className="text-center text-xs text-[#152c47]/65">Card details go straight to Stripe</p></div>
 }
 
 export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { holdId: string; hold: any; publishableKey: string; photo?: React.ReactNode; pickup?: boolean }) {
@@ -81,14 +82,14 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
   const ms = left ?? 0
   const hh = Math.floor(ms / 3600000), mm = String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0'), ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')
   return (
-    <div className="space-y-5">
+    <div className="purchase space-y-5">
       <ol className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide" aria-label="Checkout steps">
-        <li aria-current={!checkout ? 'step' : undefined} className={!checkout ? 'text-[#ae4026]' : 'text-[#103c36]/50'}>1 Your details</li>
-        <li aria-hidden className="h-px flex-1 bg-[#103c36]/15" />
-        <li aria-current={checkout ? 'step' : undefined} className={checkout ? 'text-[#ae4026]' : 'text-[#103c36]/50'}>2 Payment</li>
+        <li aria-current={!checkout ? 'step' : undefined} className={!checkout ? 'text-[#164bba]' : 'text-[#152c47]/50'}>1 Your details</li>
+        <li aria-hidden className="h-px flex-1 bg-[#152c47]/15" />
+        <li aria-current={checkout ? 'step' : undefined} className={checkout ? 'text-[#164bba]' : 'text-[#152c47]/50'}>2 Payment</li>
       </ol>
-      <header className="flex items-start gap-4">{photo}<div className="min-w-0"><h1 className="text-3xl font-semibold tracking-tight">{quote.tour.name}</h1><p className="mt-1 text-sm">{when(quote.tour.startAt, quote.tour.timezone)}</p>{quote.tour.meetingPoint && <p className="text-sm text-[#103c36]/75">Meet at {quote.tour.meetingPoint.name}{quote.tour.meetingPoint.address ? `, ${quote.tour.meetingPoint.address}` : ''}</p>}<p className="mt-1 text-sm text-[#103c36]/75" aria-live="off">{left === null ? 'Your seats are held' : left === 0 ? 'The hold has ended' : `Your seats are held for ${hh > 0 ? `${hh} h ${mm} min` : `${mm}:${ss}`}`}</p></div></header>
-      <ul className="space-y-1 rounded-xl border border-[#103c36]/15 bg-white p-4 text-sm">{quote.lines.map((l: any, i: number) => <li key={i} className="flex justify-between gap-2"><span>{l.qty} × {l.name}</span><span className="font-mono">{money(l.unitPriceCents * l.qty, quote.currencyCode)}</span></li>)}
+      <header className="flex items-start gap-4">{photo}<div className="min-w-0"><h1 className="text-3xl font-semibold tracking-tight">{quote.tour.name}</h1><p className="mt-1 text-sm">{when(quote.tour.startAt, quote.tour.timezone)}</p>{quote.tour.meetingPoint && <p className="text-sm text-[#152c47]/75">Meet at {quote.tour.meetingPoint.name}{quote.tour.meetingPoint.address ? `, ${quote.tour.meetingPoint.address}` : ''}</p>}<p className="mt-1 text-sm text-[#152c47]/75" aria-live="off">{left === null ? 'Your seats are held' : left === 0 ? 'The hold has ended' : `Your seats are held for ${hh > 0 ? `${hh} h ${mm} min` : `${mm}:${ss}`}`}</p></div></header>
+      <ul className="space-y-1 rounded-xl border border-[#152c47]/15 bg-white p-4 text-sm">{quote.lines.map((l: any, i: number) => <li key={i} className="flex justify-between gap-2"><span>{l.qty} × {l.name}</span><span className="font-mono">{money(l.unitPriceCents * l.qty, quote.currencyCode)}</span></li>)}
         {quote.discountCents > 0 && <li className="flex justify-between"><span>Discount</span><span className="font-mono">−{money(quote.discountCents, quote.currencyCode)}</span></li>}
         {quote.taxCents > 0 && <li className="flex justify-between"><span>Tax</span><span className="font-mono">{money(quote.taxCents, quote.currencyCode)}</span></li>}
         <li className="flex justify-between border-t pt-1 font-semibold"><span>Total</span><span className="font-mono">{money(quote.totalCents, quote.currencyCode)}</span></li>
@@ -96,13 +97,13 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
           <li className="flex justify-between gap-2" data-gift-applied><span>Gift card ····{checkout?.giftLast4 || gift?.last4}</span><span className="font-mono">−{money(checkout?.giftCents ?? giftCents, quote.currencyCode)}</span></li>
           <li className="flex justify-between gap-2 font-semibold"><span>To pay by card</span><span className="font-mono">{money(checkout ? checkout.cardCents : quote.totalCents - giftCents, quote.currencyCode)}</span></li>
         </>}</ul>
-      {left === 0 && <p className="text-sm text-rose-700" role="alert">The hold on these seats has ended. Go back to the tour and choose seats again.</p>}
+      {left === 0 && <p className="text-sm text-rose-700" role="alert">The hold on these seats has ended. <Link href="/#departures" className="underline">Choose a new departure</Link>.</p>}
       {!checkout ? (
         <div className="space-y-3">
-          <h2 className="text-base font-bold">Who is booking</h2>
+          <h2 className="text-base font-bold">Booking contact</h2>
           <Input id="lead-name" aria-invalid={/full name of the person/.test(error) || undefined} aria-label="Full name" autoComplete="name" placeholder="Full name" value={lead.name} onChange={(e) => setLead({ ...lead, name: e.target.value })} />
           <Input id="lead-email" aria-invalid={/valid email/.test(error) || undefined} aria-label="Email" type="email" autoComplete="email" placeholder="Email" value={lead.email} onChange={(e) => setLead({ ...lead, email: e.target.value })} />
-          <Input aria-label="Phone" type="tel" autoComplete="tel" placeholder="Phone" value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value })} />
+          <Input aria-label="Phone" type="tel" autoComplete="tel" placeholder="Phone (optional)" value={lead.phone} onChange={(e) => setLead({ ...lead, phone: e.target.value })} />
           <h2 className="pt-2 text-base font-bold">Guests</h2>
           {people.map((p, i) => (
             <div key={i} className="space-y-2">
@@ -113,20 +114,20 @@ export function CheckoutForm({ holdId, hold, publishableKey, photo, pickup }: { 
             </div>
           ))}
           {pickup && <Input aria-label="Pickup location" placeholder="Pickup location, if you want to be collected (optional)" value={lead.pickupLocation} onChange={(e) => setLead({ ...lead, pickupLocation: e.target.value })} />}
-          <textarea aria-label="Requests for the guide" placeholder="Anything the guide should know? (optional)" rows={2} maxLength={1000} className="w-full rounded-xl border px-4 py-2.5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-[#103c36]/50 sm:text-sm" value={lead.specialRequests} onChange={(e) => setLead({ ...lead, specialRequests: e.target.value })} />
-          <div className="space-y-2 border-t border-[#103c36]/15 pt-3">
+          <textarea aria-label="Requests for the guide" placeholder="Anything the guide should know? (optional)" rows={2} maxLength={1000} className="w-full rounded-xl border px-4 py-2.5 text-base outline-none focus-visible:ring-[3px] focus-visible:ring-[#152c47]/50 sm:text-sm" value={lead.specialRequests} onChange={(e) => setLead({ ...lead, specialRequests: e.target.value })} />
+          <div className="space-y-2 border-t border-[#152c47]/15 pt-3">
             {!giftOpen && !gift ? <button type="button" className="flex h-11 items-center text-sm underline underline-offset-4" onClick={() => setGiftOpen(true)}>Have a gift card?</button> : gift ? (
               <p className="flex flex-wrap items-center justify-between gap-2 text-sm"><span>Gift card ····{gift.last4} pays {money(giftCents, quote.currencyCode)}{gift.balanceCents > giftCents ? `, ${money(gift.balanceCents - giftCents, quote.currencyCode)} stays on the card` : ''}</span><button type="button" className="underline underline-offset-4" onClick={() => { setGift(null); setGiftCode('') }}>Remove</button></p>
             ) : (
               <div className="flex gap-2"><Input aria-label="Gift card code" placeholder="GC-XXXX-XXXX-XXXX" autoCapitalize="characters" value={giftCode} onChange={(e) => setGiftCode(e.target.value)} /><Button className="h-11" type="button" variant="outline" disabled={giftCode.replace(/[^A-Za-z0-9]/g, '').length < 12} onClick={applyGift}>Apply</Button></div>
             )}
-            {giftError && <p className="text-sm text-rose-700">{giftError}</p>}
+            {giftError && <p role="alert" className="text-sm text-rose-700">{giftError}</p>}
           </div>
           {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
           <Button className="h-11 w-full" disabled={left === 0 || !lead.name || !lead.email} onClick={begin}>{giftCents >= quote.totalCents && quote.totalCents > 0 ? 'Book with gift card' : 'Continue to payment'}</Button>
         </div>
       ) : stripePromise ? (
-        <Elements stripe={stripePromise} options={{ clientSecret: checkout.clientSecret }}><Pay bookingRef={checkout.bookingRef} email={lead.email} amount={money(checkout.cardCents ?? quote.totalCents, quote.currencyCode)} onError={setError} />{error && <p className="mt-2 text-sm text-rose-700">{error}</p>}</Elements>
+        <Elements stripe={stripePromise} options={{ clientSecret: checkout.clientSecret }}><Pay bookingRef={checkout.bookingRef} email={lead.email} amount={money(checkout.cardCents ?? quote.totalCents, quote.currencyCode)} onError={setError} />{error && <p role="alert" className="mt-2 text-sm text-rose-700">{error}</p>}</Elements>
       ) : <p className="text-sm text-rose-700">Payments are not configured.</p>}
     </div>
   )

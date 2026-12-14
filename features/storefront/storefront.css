@@ -1,32 +1,180 @@
-/* Shop-wide surfaces. The calendar popover renders outside the shop wrapper, so the colours sit on the body. */
-body:has(.shop) { --primary: #ae4026; --primary-foreground: #fff; --ring: #103c36; --radius: 0.75rem; }
-.shop ::selection { background: #103c36; color: #fff; }
-.shop { font-variant-numeric: tabular-nums; }
-.shop .font-mono { font-family: inherit; }
-.shop .font-display, .shop h1, .shop h2.display { font-family: var(--font-display), Georgia, serif; }
-.shop .cover { background: #103c36; color: white; }
-.shop .cover img { object-position: 50% 42%; }
-.shop .home-copy { background: linear-gradient(transparent, rgb(5 31 28 / .65) 26%, rgb(5 31 28 / .94)); }
-@media (min-width: 48rem) {
-  .shop .cover { display: grid; grid-template-columns: 43% 57%; }
-  .shop .cover-copy { grid-area: 1 / 1; background: none; padding-left: max(2rem, (100vw - 76rem) / 2); }
-  .shop .cover-image { grid-area: 1 / 2; }
+body:has(.shop) { --primary: #164bba; --primary-foreground: white; --ring: #164bba; }
+.shop {
+  --ink: #152c47;
+  --blue: #164bba;
+  --sun: #ffda71;
+  --pale: #edf4fc;
+  --line: #cbd6e2;
+  --poster: var(--guide-type), Impact, sans-serif;
+  color: var(--ink);
+  background: #fffefa;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
-.shop [data-slot='button'] { border-radius: 0.6rem; box-shadow: none; background-image: none; border-width: 1px; border-style: solid; }
-.shop [data-slot='button'][class*='from-primary'] { background-color: #ae4026; border-color: #ae4026; color: #fff; font-weight: 600; }
-.shop [data-slot='button'][class*='from-primary']:hover { background-color: #90321d; filter: none; }
-.shop [data-slot='button'][class*='from-destructive'] { background-color: #b42318; border-color: #b42318; }
-.shop [data-slot='button'][class*='bg-background'] { background-color: #fff; border-color: rgb(16 60 54 / 0.22); }
-.shop [data-slot='button'][class*='bg-background']:hover { border-color: #103c36; }
-.shop [data-slot='input'], .shop textarea, .shop select { background-color: #fff; border-color: rgb(16 60 54 / 0.2); box-shadow: none; }
-.shop a:focus-visible, .shop button:focus-visible, .shop select:focus-visible, .shop input:focus-visible { outline: 2px solid #ae4026; outline-offset: 2px; border-radius: 6px; }
-/* Motion: a slow drift on the hero photo, cards rise in. Off for people who ask for less motion. */
-@keyframes shop-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
-@keyframes shop-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.shop .hero-photo { animation: shop-drift 9s ease-out both; }
-.shop .rise { animation: shop-rise .6s cubic-bezier(.2,.7,.2,1) both; }
-.shop .tour-card { transition: transform .25s ease, box-shadow .25s ease; }
-.shop .tour-card:hover { transform: translateY(-3px); }
-.shop .tour-card img { transition: transform .6s ease; }
-.shop .tour-card:hover img { transform: scale(1.04); }
-@media (prefers-reduced-motion: reduce) { .shop .hero-photo, .shop .rise { animation: none; } .shop .tour-card, .shop .tour-card img { transition: none; } .shop .tour-card:hover, .shop .tour-card:hover img { transform: none; } }
+.shop ::selection { background: var(--sun); color: var(--ink) }
+.shop main { flex: 1 }
+.shop .frame { width: min(88%, 1260px); margin-inline: auto }
+.shop :is(a,button,select,input,textarea):focus-visible { outline: 3px solid #4180ff; outline-offset: 3px }
+.shop button:not(:disabled), .shop select { cursor: pointer }
+.shop :is(.topline,footer) .frame, .shop nav, .shop :is(.mast,.ticket,.sun,.kicker,.dock,.return,.trail,.quick,.quick span,.quick a,dt) { display:flex; align-items:center }
+.shop :is(.topline,footer) .frame { justify-content: space-between; padding-block: 19px; gap: 18px }
+.shop .topline { border-bottom:1px solid var(--line) }
+.shop .mast { gap: 10px; font: 700 29px/1 var(--poster); text-transform:uppercase; overflow-wrap:anywhere }
+.shop [data-testid=store-logo-mark] { width:31px; height:34px; flex:none }
+.shop nav { gap: 34px; font-size: 15px; font-weight: 550 }
+.shop nav a { padding-block: 12px }
+.shop :is(nav a,.return,.quick a,.trail a,#meet a):hover { text-decoration: underline; text-underline-offset: 4px }
+.shop .ticket,.shop .sun { width:fit-content; justify-content:center; gap:10px; padding:14px 22px; color:white; background:var(--blue); font-weight:650; font-size:14px; line-height:20px; border-radius:99px; white-space:nowrap }
+.shop .ticket:hover { background:var(--ink) }
+.shop footer { border-top:1px solid var(--line) }
+.shop footer .frame { padding-block:40px; flex-wrap:wrap }
+.shop .kicker { font:700 12px/1.35 var(--font-geist-sans), Arial, sans-serif; text-transform:uppercase; letter-spacing:.14em; color:var(--blue); gap:10px }
+.shop h1, .shop :is(.collection-top,#meet,.sailing) h2 { font:700 clamp(42px,4vw,64px)/1 var(--poster); text-transform:uppercase; letter-spacing:-.015em; overflow-wrap:anywhere }
+.shop .harbor { color:white; background:linear-gradient(90deg,rgba(6,24,49,.79),rgba(9,30,53,.4) 38%,transparent 70%),url('/storefront/harbor.webp') center 52%/cover var(--ink) }
+.shop .harbor .frame { padding-block:clamp(52px,5vw,84px) }
+.shop .harbor .kicker { color:white; letter-spacing:.22em; font-size:13px }
+.shop .harbor .kicker svg { color:var(--sun) }
+.shop .harbor h1 { font-size:clamp(76px,8vw,136px); line-height:.91; margin:18px 0 34px; max-width:65% }
+.shop .harbor em { font-style:normal; color:var(--sun) }
+.shop .sun { background:var(--sun); color:var(--ink); font-size:16px; gap:24px; padding:17px 24px }
+.shop .sun:hover { background:white }
+.shop .collection,.shop #meet,.shop .sailing { padding-block:60px 76px }
+.shop .collection-top { display:flex; flex-wrap:wrap; align-items:center; gap:22px; justify-content:space-between; margin-bottom:32px }
+.shop .filters { display:flex; gap:7px; flex-wrap:wrap }
+.shop .filters button { border:1px solid var(--line); padding:11px 16px; min-height:44px; font-size:14px; font-weight:550; border-radius:99px }
+.shop .filters button:hover { border-color: var(--blue) }
+.shop .filters button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:white }
+.shop .trips,.shop #meet ol { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:48px 28px }
+.shop .trip { display:flex; height:100%; flex-direction:column }
+.shop .shot { position:relative; overflow:hidden; border-radius:12px; margin-bottom:21px; aspect-ratio:1.44 }
+.shop .shot > :first-child { width:100%; height:100%; transition:transform .35s ease }
+.shop .shot span { position:absolute; bottom:14px; left:14px; background:#10233dde; display:flex; align-items:center; gap:6px; color:white; padding:7px 12px; font-size:13px; border-radius:99px }
+.shop :is(.trip,#meet) h3 { font-size:clamp(22px,1.75vw,28px); font-weight:650; line-height:1.16; letter-spacing:-.035em; margin-block:8px 11px }
+.shop .dock { color:#4a5a70; gap:6px; font-size:14px }
+.shop .fare { display:flex; justify-content:space-between; align-items:center; font-size:14px; padding-top:20px; margin-top:auto }
+.shop .fare strong { font-size:22px; margin-inline:2px; letter-spacing:-.04em }
+.shop :is(.fare,.stub) small { display:block; font-size:13px; color:#465970; margin-top:2px }
+.shop .fare svg { padding:9px; width:43px; height:43px; flex:none; background:var(--pale); color:var(--blue); border-radius:50% }
+.shop .trip:hover h3 { color:var(--blue) }
+.shop .trip:hover .fare svg { background:var(--blue); color:white }
+@media(prefers-reduced-motion:no-preference){ .shop .trip:hover img { transform:scale(1.045) } }
+.shop .sailing { background:var(--ink); color:white }
+.shop .finder { margin:30px 0 40px; padding:12px; color:var(--ink) }
+.shop .finder :is(select,input) { min-height:44px }
+.shop .sailing .kicker { color:var(--sun); margin-bottom:18px }
+.shop .sailing a { display:grid; grid-template-columns:minmax(250px,30%) 1fr auto; align-items:center; gap:12px; border-top:1px solid #ffffff40; padding:20px 0 }
+.shop .sailing strong { font-size:19px; font-weight:550 }
+.shop .sailing a:hover { color:var(--sun) }
+.shop #meet ol { margin-top:36px }
+.shop #meet li { border-top:2px solid var(--ink); padding-top:24px }
+.shop #meet svg { color:var(--blue); margin-bottom:18px }
+.shop #meet p { margin-bottom:8px; color:#405570 }
+.shop #meet li div { margin-top:20px }
+.shop #meet a { display:block; font-size:14px; font-weight:600; color:var(--blue); padding-block:7px }
+/* Tour spread and departure ticket */
+.shop .excursion { padding:32px 0 80px }
+.shop .trail { margin-bottom:20px; font-size:14px; gap:14px }
+.shop .trail a,.shop .return { display:flex; align-items:center; gap:8px; font-weight:600; color:var(--blue); min-height:44px }
+.shop .excursion h1 { font-size:clamp(52px,5.6vw,92px) }
+.shop .quick { gap:14px 28px; flex-wrap:wrap; margin:20px 0 32px; font-weight:500 }
+.shop .quick :is(span,a),.shop dt { gap:8px }
+.shop .quick svg,.shop dt svg { color:var(--blue); width:19px; flex:none }
+.shop .spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(365px,34%); gap:4%; align-items:start }
+.shop .panorama { width:100%; aspect-ratio:1.58; height:auto; border-radius:12px }
+.shop .lede { font-size:clamp(22px,2vw,32px); line-height:1.32; font-weight:500; letter-spacing:-.03em; margin-top:26px }
+.shop article dl { display:flex; flex-wrap:wrap; gap:16px 44px; font-size:14px; margin-top:24px }
+.shop article dl:empty { display:none }
+.shop article dd { margin:4px 0 0 25px; font-weight:650 }
+.shop article > div:not(.panorama) { margin-top:32px; border-top:1px solid var(--line); padding-top:24px }
+.shop article h2 { font:700 32px/1 var(--poster); text-transform:uppercase }
+.shop .rendezvous { background:var(--ink); color:white; padding:26px; border-radius:12px }
+.shop #book { background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 14px 36px #132d5010; min-width:0; scroll-margin:16px }
+.shop #book > div { padding:24px }
+.shop .stub { background:var(--pale); border-radius:14px 14px 0 0; border-bottom:1px dashed #9bb0c9 }
+.shop .stub strong { font-size:34px; letter-spacing:-.045em; margin-inline:4px }
+.shop #book button[data-state] { width:100% }
+.shop #book [data-day] { font-variant-numeric:normal }
+.shop #book [data-day]:hover { border-color:var(--blue) }
+@media(min-width:1024px) and (min-height:760px){.shop #book:not(:has(section + section)) { position:sticky; top:20px }}
+/* Booking and self-service */
+.shop .counter { background:var(--pale); padding-block:clamp(38px,5vw,84px); min-height:70vh }
+.shop .desk { max-width:1050px; display:grid; grid-template-columns:40% minmax(0,1fr); border-radius:16px; background:white; overflow:hidden; box-shadow:0 20px 60px #152c4710 }
+.shop .postcard { background:url('/storefront/guide-hero-960.webp') 66% center/cover; min-height:360px }
+.shop .desk:has(.purchase) .postcard { position:sticky; top:0; height:100vh; background-image:url('/storefront/harbor.webp'); background-position:32% center }
+.shop .desk:has(.purchase) { overflow:clip; grid-template-columns:34% minmax(0,1fr) }
+.shop .desk > section { padding:clamp(32px,4vw,64px); min-width:0; overflow-wrap:anywhere }
+.shop .desk .kicker { margin-bottom:24px }
+.shop .desk form > label { margin-bottom:16px }
+.shop .desk h1 { font-size:clamp(38px,3.6vw,58px); margin-bottom:16px }
+.shop .desk .intro { line-height:1.55; color:#435670; margin-bottom:26px }
+.shop .return { margin-top:26px; width:fit-content; font-size:14px }
+.shop .purchase h1 { font-size:32px }
+.shop .purchase [aria-live=off] { min-height:1.5em }
+.shop .purchase input::placeholder, .shop textarea::placeholder { color:#53647a; opacity:1 }
+.shop .purchase > ul { background:var(--pale); line-height:1.8; padding:18px; border:0 }
+.shop .purchase h2 { font-size:20px; letter-spacing:-.02em }
+.shop .purchase ol { margin-bottom:28px }
+.shop [data-slot=button] { border-radius:8px; box-shadow:none; background-image:none; border:1px solid var(--line); font-weight:600; white-space:normal; height:auto; min-height:44px; padding-block:11px }
+.shop [data-slot=button][class*=from-primary] { background:var(--blue); color:white; border-color:transparent }
+.shop [data-slot=button][class*=from-primary]:hover { background:#11398a }
+.shop [data-slot=button][class*=from-destructive] { background:#b42318; color:white }
+.shop [data-slot=button][class*=bg-background]:hover { border-color:var(--blue); color:var(--blue) }
+.shop [data-slot=input],.shop textarea,.shop select:not(.finder select) { border:1px solid #b3c2d3; background:white; border-radius:8px; min-height:48px; box-shadow:none; font-size:16px; font-weight:400 }
+@media(max-width:1023px){
+  .shop .frame { width:92% }
+  .shop nav { gap:18px; font-size:14px }
+  .shop .trips { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .shop .spread { grid-template-columns:1fr; gap:36px }
+  .shop #book { width:100%; max-width:580px; margin:auto }
+  .shop .desk { grid-template-columns:32% minmax(0,1fr) }
+}
+@media(max-width:850px){
+  .shop .topline .frame { flex-wrap:wrap; gap:6px; padding:15px 0 0 }
+  .shop .topline nav { order:3; width:100%; justify-content:space-between; border-top:1px solid var(--line); margin-top:7px; gap:6px }
+  .shop #meet ol { grid-template-columns:1fr; gap:28px }
+}
+@media(max-width:700px){
+  .shop .frame { width:calc(100% - 36px) }
+  .shop .mast { font-size:clamp(17px,5.1vw,25px); gap:6px; max-width:calc(100% - 132px) }
+  .shop [data-testid=store-logo-mark] { width:23px; height:26px }
+  .shop .ticket { padding:13px 14px; font-size:13px; gap:6px }
+  .shop .ticket svg { width:16px }
+  .shop nav { font-size:13px }
+  .shop footer .frame { padding-block:28px }
+  .shop footer nav { flex-wrap:wrap; gap:0 18px }
+  .shop .harbor { background-image:linear-gradient(0deg,#07192eee,rgba(6,24,49,.4) 66%,transparent),url('/storefront/harbor.webp'); background-position:52% 50% }
+  .shop .harbor .frame { padding:110px 0 32px }
+  .shop .harbor h1 { max-width:100%; font-size:clamp(48px,15.8vw,84px); margin:14px 0 24px }
+  .shop .sun { font-size:14px; padding:14px 20px }
+  .shop .collection,.shop #meet,.shop .sailing { padding-block:34px 48px }
+  .shop .collection-top { gap:18px; margin-bottom:20px }
+  .shop .filters { gap:6px; width:100% }
+  .shop .filters button { padding:9px 11px; font-size:13px; flex:auto }
+  .shop .trips { grid-template-columns:1fr; gap:32px }
+  .shop .shot { margin-bottom:16px }
+  .shop .fare { padding-top:12px }
+  .shop .finder { margin:22px 0 32px; padding:8px }
+  .shop .sailing a { grid-template-columns:1fr auto; gap:4px 8px }
+  .shop .sailing a svg { grid-area:1/2/3/3 }
+  .shop .sailing time { font-size:14px }
+  .shop .sailing strong { font-size:16px }
+  .shop .excursion { padding:12px 0 44px }
+  .shop .trail { margin-bottom:10px }
+  .shop .excursion h1 { font-size:clamp(40px,11.8vw,62px) }
+  .shop .quick { margin:16px 0 22px; font-size:14px; gap:8px 18px }
+  .shop .panorama { aspect-ratio:1.34 }
+  .shop .excursion :is(a,button,input) { scroll-margin-block:16px 110px }
+  .shop .lede { margin-top:20px }
+  .shop #book > div { padding:18px 15px }
+  .shop .counter { padding:24px 0 }
+  .shop .desk,.shop .desk:has(.purchase) { display:block }
+  .shop .desk > section { padding:24px 18px }
+  .shop .postcard { min-height:0; height:150px; background-position:50% 34% }
+  .shop .desk:has(.purchase) .postcard { display:none }
+  .shop .desk .kicker { margin-bottom:15px }
+  .shop .purchase h1 { font-size:26px }
+}
+@media print { .shop :is(.topline,footer,.postcard,.return) { display:none } .shop .desk { display:block } }

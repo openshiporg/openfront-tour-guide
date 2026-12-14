@@ -18,19 +18,29 @@ export function WaitlistEntryView() {
   const [busy, setBusy] = React.useState(false)
   const [confirmLeave, setConfirmLeave] = React.useState(false)
   const leaveKey = React.useRef(crypto.randomUUID())
+  const currentLink = React.useRef<typeof link>(undefined)
   const load = React.useCallback(async (l: { entryId: string; token: string }) => {
-    const r = await waitlistStatus(l.entryId, l.token)
+    if (currentLink.current !== l) return
+    const r = await waitlistStatus(l.entryId, l.token).catch(() => null)
+    if (currentLink.current !== l) return
+    if (!r) return setError('Could not connect. Check your connection and try again.')
     if (r.ok) { setE(r.entry); setError('') } else setError('We could not open this waitlist entry. Check that you used the full link.')
   }, [])
   React.useEffect(() => {
-    const read = () => { const l = parseWaitlistHash(window.location.hash); setLink(l); setE(null); setError(''); if (l) void load(l) }
+    const read = () => { const l = parseWaitlistHash(window.location.hash); currentLink.current = l; setLink(l); setConfirmLeave(false); setE(null); setError(''); if (l) void load(l) }
     read(); window.addEventListener('hashchange', read)
     return () => window.removeEventListener('hashchange', read)
   }, [load])
 
-  if (link === undefined) return <p className="text-sm text-muted-foreground">Loading…</p>
-  if (link === null) return <div className="space-y-3"><h1 className="text-3xl font-semibold tracking-tight">Your waitlist place</h1><p className="text-sm">This page needs the private link you got when you joined the waitlist. <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/">See tours</Link>.</p></div>
-  if (!e) return error ? <p className="text-sm text-rose-700" role="alert">{error}</p> : <p className="text-sm text-muted-foreground">Loading…</p>
+  if (link === undefined) return <p role="status" className="text-sm text-muted-foreground">Checking waitlist…</p>
+  if (link === null) return <div className="space-y-3"><h1>Your waitlist place</h1><p>Open the private link you received when you joined to check your position or claim available seats.</p><Link className="ticket" href="/#departures">Other departures</Link></div>
+  if (!e) return error ? (
+    <div className="space-y-4">
+      <p className="text-sm text-rose-700" role="alert">{error}</p>
+      <Button onClick={() => { setError(''); void load(link) }}>Try again</Button>
+      <Link className="block py-3 underline" href="/#departures">Check other departures</Link>
+    </div>
+  ) : <p role="status" className="text-sm text-muted-foreground">Checking waitlist…</p>
 
   const book = async () => {
     setBusy(true); setError('')

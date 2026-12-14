@@ -20,21 +20,31 @@ export function ManageBooking() {
   const keys = React.useRef<Record<string, string>>({})
   const keyFor = (k: string) => (keys.current[k] ||= crypto.randomUUID())
 
+  const currentLink = React.useRef<typeof link>(undefined)
   const load = React.useCallback(async (l: { bookingRef: string; token: string }) => {
-    const r = await manage(l.bookingRef, l.token)
+    if (currentLink.current !== l) return
+    const r = await manage(l.bookingRef, l.token).catch(() => null)
+    if (currentLink.current !== l) return
+    if (!r) return setError('Could not connect. Check your connection and try again.')
     if (r.ok) { setB(r.booking); setError('') } else setError('We could not open this booking. Check that you used the full link from your confirmation.')
   }, [])
   // Read the fragment on load and whenever it changes (a guest pasting a different link into the same tab does not reload the page).
   React.useEffect(() => {
-    const read = () => { const l = parseManageHash(window.location.hash); setLink(l); setB(null); setError(''); setNote(''); setPick(''); setConfirmCancel(false); keys.current = {}; if (l) void load(l) }
+    const read = () => { const l = parseManageHash(window.location.hash); currentLink.current = l; setLink(l); setB(null); setError(''); setNote(''); setPick(''); setConfirmCancel(false); keys.current = {}; if (l) void load(l) }
     read()
     window.addEventListener('hashchange', read)
     return () => window.removeEventListener('hashchange', read)
   }, [load])
 
-  if (link === undefined) return <p className="text-sm text-muted-foreground">Loading…</p>
-  if (link === null) return <div className="space-y-3"><h1 className="text-3xl font-semibold tracking-tight">Manage your booking</h1><p className="text-sm">This page needs the private link from your confirmation. You can also <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/lookup">find your booking</Link> with its code and email.</p></div>
-  if (!b) return error ? <p className="text-sm text-rose-700" role="alert">{error}</p> : <p className="text-sm text-muted-foreground">Loading…</p>
+  if (link === undefined) return <p role="status" className="text-sm text-muted-foreground">Loading booking…</p>
+  if (link === null) return <div className="space-y-3"><h1>Manage your booking</h1><p>Open the full private link in your confirmation, or use your booking code and email.</p><Link className="ticket" href="/lookup">Find booking</Link></div>
+  if (!b) return error ? (
+    <div className="space-y-4">
+      <p className="text-sm text-rose-700" role="alert">{error}</p>
+      <Button onClick={() => { setError(''); void load(link) }}>Try again</Button>
+      <Link className="block py-3 underline" href="/lookup">Use booking code instead</Link>
+    </div>
+  ) : <p role="status" className="text-sm text-muted-foreground">Loading booking…</p>
 
   const run = async (f: () => Promise<any>, done: (r: any) => void) => {
     setBusy(true); setError(''); setNote('')
@@ -66,7 +76,7 @@ export function ManageBooking() {
             {b.options.length === 0 ? <p className="text-sm text-muted-foreground">No other departure of this tour has room for your party at the same price.</p> : (
               <>
                 <p className="text-sm text-muted-foreground">Same tour, same price. Pick a new time:</p>
-                <select aria-label="New departure time" className="h-12 w-full min-w-0 rounded-xl border border-[#103c36]/20 bg-white px-3 text-base" value={pick} onChange={(e) => setPick(e.target.value)}>
+                <select aria-label="New departure time" className="h-12 w-full min-w-0 rounded-xl border border-[#152c47]/20 bg-white px-3 text-base" value={pick} onChange={(e) => setPick(e.target.value)}>
                   <option value="">Choose a time ({b.options.length} available)</option>
                   {b.options.map((o: any) => <option key={o.id} value={o.id}>{when(o.startAt, b.timezone)}</option>)}
                 </select>

@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import { ArrowRight, Clock, MapPin, Users, Waves } from 'lucide-react'
+import { ArrowDown, ArrowUpRight, Clock, MapPin, Sunrise } from 'lucide-react'
 import { nextDeparture, toursCached } from '../lib/cached'
-import { startingFare, hoursText, kindText, when } from '../lib/format'
+import { startingFare, hoursText, kindText, when, dayOf } from '../lib/format'
 import { TourPhoto } from '../components/TourPhoto'
+import { TourIndex } from '../components/TourIndex'
 import { BookingBar } from '../components/BookingBar'
 
 function meetingPoints(tours: any[]) {
@@ -29,78 +30,50 @@ export async function HomeScreen() {
   const next = Object.fromEntries(await Promise.all(tours.map(async (t: any) => [t.id, await nextDeparture(t.id)] as const)))
   const points = meetingPoints(tours)
   const city = cityOf(tours)
-  return (
-    <div>
-      <section className="cover relative isolate flex min-h-60 items-end md:min-h-80 md:items-stretch lg:min-h-96">
-        <picture className="cover-image absolute inset-0 -z-10 md:relative md:z-auto">
-          <source type="image/webp" srcSet="/storefront/guide-hero-960.webp 960w, /storefront/guide-hero-1920.webp 1920w" sizes="(min-width: 768px) 57vw, 100vw" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/storefront/guide-hero.jpg" alt="" width={1920} height={1280} fetchPriority="high" className="absolute inset-0 size-full object-cover" />
-        </picture>
-        <div className="cover-copy home-copy flex w-full flex-col justify-center px-5 pt-16 pb-5 md:py-10 md:pr-10">
-          <Waves className="mb-6 hidden size-10 text-[#ffb38d] md:block" strokeWidth={1.4} aria-hidden />
-          <h1 className="text-[2.4rem] font-semibold leading-[1.04] tracking-tight md:text-5xl lg:text-[4.25rem]">
-            {city || 'Explore'} <span className="block italic text-[#ffcfac]">with a local</span>
-          </h1>
-        </div>
-      </section>
-      {!tours.length && <p className="p-10 text-center">No tours on sale right now</p>}
-      {tours.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 pt-4 sm:px-8 sm:pt-6">
-          <BookingBar tours={tours.map(t => ({ slug: t.slug, name: t.name }))} />
-          <div id="tours" className="flex items-baseline justify-between gap-3 pt-7 sm:pt-10">
-            <h2 className="display text-3xl font-semibold tracking-tight sm:text-4xl">Our tours</h2>
-            {points.length > 0 && <a href="#meet" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium hover:underline"><MapPin className="size-4" aria-hidden />Meeting points</a>}
-          </div>
-          <ul className="mt-3 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {tours.map((t, i) => {
-              const fare = startingFare(t)
-              return (
-                <li key={t.id}>
-                  <Link href={`/tours/${t.slug}`} className="tour-card group flex h-full flex-col">
-                    <div className="overflow-hidden rounded-xl">
-                      <TourPhoto tour={t} eager={i < 3} className="aspect-[1.65] w-full" />
-                    </div>
-                    <p className="mt-4 text-xs font-semibold tracking-[0.14em] text-[#a73d24] uppercase">{kindText[t.kind] || 'Tour'}</p>
-                    <h3 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight">{t.name}</h3>
-                    <div className="mt-3 mb-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#405f59]">
-                      <span className="inline-flex items-center gap-2"><Clock className="size-4" aria-hidden />{length(t)}</span>
-                      {t.maxParticipants > 0 && <span className="inline-flex items-center gap-2"><Users className="size-4" aria-hidden />Up to {t.maxParticipants} guests</span>}
-                      {t.meetingPoint?.name && <span className="inline-flex w-full items-center gap-2"><MapPin className="size-4" aria-hidden />{t.meetingPoint.name}</span>}
-                      {next[t.id] && <span>Next: {when(next[t.id] as string)}</span>}
-                    </div>
-                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/15 pt-3 text-sm">
-                      {fare ? <div>From <strong className="text-xl">{fare.price}</strong> {fare.unit}
-                        <p className="mt-1 text-[#405f59] sm:min-h-5">{fare.note}</p>
-                      </div> : <span>View details</span>}
-                      <ArrowRight className="size-6 text-[#ae4026]" aria-hidden />
-                    </div>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
-
-      {points.length > 0 && (
-        <section id="meet" className="mx-auto max-w-7xl scroll-mt-4 px-5 pt-16 sm:px-8 sm:pt-20">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#ae4026]">Meeting points</p>
-          <h2 className="display mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Where tours start</h2>
-          <ul className="mt-8 grid gap-5 md:grid-cols-3">
-            {points.map((p) => (
-              <li key={p.name} className="flex flex-col rounded-2xl bg-[#103c36] p-6 text-white">
-                <MapPin className="size-6 text-[#ffcfac]" aria-hidden />
-                <h3 className="mt-3 font-display text-xl font-semibold">{p.name}</h3>
-                <p className="mt-1 text-sm text-white/75">{p.address}</p>
-                {p.instructions && <p className="mt-3 text-sm text-white/85">{p.instructions}</p>}
-                <ul className="mt-4 space-y-1 border-t border-white/15 pt-3 text-sm">{p.tours.map((t) => <li key={t.id}><Link href={`/tours/${t.slug}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{t.name}</Link></li>)}</ul>
-                {p.mapLink && <a href={p.mapLink} target="_blank" rel="noreferrer" className="mt-auto inline-flex min-h-11 items-center gap-1 pt-2 text-sm font-semibold text-[#ffcfac]">Open map <ArrowRight className="size-4" aria-hidden /></a>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </div>
-  )
+  const soon = tours.filter(t => next[t.id]).sort((a,b) => String(next[a.id]).localeCompare(String(next[b.id])))
+  const coast = tours.some(t => t.kind === 'water') && tours.some(t => t.kind === 'walking')
+  return <>
+    <section className="harbor">
+      <div className="frame">
+        <p className="kicker"><Sunrise aria-hidden size={23} /> Guided tours</p>
+        <h1>{city || 'Explore'}<br/><em>{coast ? 'by land & sea' : 'with a local'}</em></h1>
+        {!!tours.length && <a className="sun" href="#tours">Browse tours <ArrowDown size={19} aria-hidden /></a>}
+      </div>
+    </section>
+    {!tours.length ? <p className="p-10 text-center">No tours on sale right now. <Link className="underline" href="/lookup">Find an existing booking</Link></p> : <>
+      <TourIndex items={tours.map((t,i) => {
+        const fare = startingFare(t)
+        const kind = kindText[t.kind] || 'Tour'
+        return { id: t.id, kind, card: (
+          <Link href={'/tours/' + t.slug} className="trip">
+            <div className="shot"><TourPhoto tour={t} eager={i < 3}/><span><Clock size={15} aria-hidden/>{length(t)}</span></div>
+            <p className="kicker">{kind}</p>
+            <h3>{t.name}</h3>
+            {t.meetingPoint?.name && <p className="dock"><MapPin size={16} aria-hidden/>{t.meetingPoint.name}</p>}
+            <div className="fare">
+              {fare ? <div>From <strong>{fare.price}</strong> {fare.unit}{fare.note && <small>{fare.note}</small>}</div> : 'View tour'}
+              <ArrowUpRight aria-hidden/>
+            </div>
+          </Link>
+        )}
+      })}/>
+      <section id="departures" className="sailing"><div className="frame">
+        <h2>Departures</h2>
+        <BookingBar tours={tours.map(t => ({ slug: t.slug, name: t.name }))} />
+        {!!soon.length && <><h3 className="kicker">Next available by tour</h3>
+          {soon.map(t => <Link key={t.id} href={'/tours/' + t.slug + '?date=' + dayOf(next[t.id]!) + '#book'}>
+            <time dateTime={next[t.id]!}>{when(next[t.id]!)}</time><strong>{t.name}</strong><ArrowUpRight size={21} aria-hidden/>
+          </Link>)}</>}
+      </div></section>
+    </>}
+    {!!points.length && <section id="meet" className="frame">
+      <h2>Meeting points</h2>
+      <ol>{points.map(p => <li key={p.name}>
+        <MapPin aria-hidden/><h3>{p.name}</h3><p>{p.address}</p>
+        {p.instructions && <p>{p.instructions}</p>}
+        {p.mapLink && <a href={p.mapLink} target="_blank" rel="noreferrer">Open map ↗</a>}
+        <div>{p.tours.map(t => <Link key={t.id} href={'/tours/' + t.slug}>{t.name}</Link>)}</div>
+      </li>)}</ol>
+    </section>}
+  </>
 }
