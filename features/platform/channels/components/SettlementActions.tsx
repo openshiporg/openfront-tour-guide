@@ -8,6 +8,13 @@ import { StatusLabel } from '../../components/StatusLabel'
 import { dayIn, money } from '../../lib/format'
 import { transitionSettlement, generateStatement } from '../actions/settlement'
 
+function statementPeriod(row: any) {
+  const start = Date.parse(row.periodStart), end = Date.parse(row.periodEnd)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 'Check statement dates'
+  if (start % 86400000 || end % 86400000) return `${new Date(start).toISOString()} to before ${new Date(end).toISOString()}`
+  return `${new Date(start).toISOString().slice(0, 10)} – ${new Date(end - 1).toISOString().slice(0, 10)} UTC`
+}
+
 export function SettlementRows({ kind, rows }: { kind: 'payout' | 'statement'; rows: any[] }) {
   const router = useRouter(), [message, setMessage] = useState(''), [busy, setBusy] = useState(false), [references, setReferences] = useState<Record<string,string>>({})
   async function transition(row: any, status: string) {
@@ -17,7 +24,7 @@ export function SettlementRows({ kind, rows }: { kind: 'payout' | 'statement'; r
   return <section className="space-y-3 p-4"><h2 className="font-semibold">{kind === 'payout' ? 'Guide payouts' : 'Channel statements'}</h2><p className="text-sm text-muted-foreground">Manual payment recording only. No funds are transferred.</p>{message && <p role="status" className="text-sm">{message}</p>}
     {rows.map(row => <article key={row.id} className="space-y-2 rounded-xl border p-3">
       <div className="flex flex-wrap justify-between gap-2"><h3 className="text-sm font-semibold">{row.guide?.name || row.channel?.name}</h3><StatusLabel status={row.status} /></div>
-      <p className="text-sm">{dayIn(row.periodStart)} – {dayIn(row.periodEnd)}</p>
+      <p className="break-words text-sm">{kind === 'statement' ? statementPeriod(row) : `${dayIn(row.periodStart)} – ${dayIn(row.periodEnd)}`}</p>
       {kind === 'statement' && <p className="text-sm">Gross {money(row.grossCents, row.currencyCode)} · Commission {money(row.commissionCents, row.currencyCode)}</p>}
       <p className="text-sm font-mono">{kind === 'payout' ? money(row.totalCents, row.currencyCode) : `${row.netDueCents < 0 ? 'PAY CHANNEL' : 'RECEIVE'} ${money(Math.abs(row.netDueCents), row.currencyCode)}`}</p>
       {['draft','open'].includes(row.status) && <Button size="sm" disabled={busy} onClick={() => transition(row, kind === 'payout' ? 'approved' : 'invoiced')}>{kind === 'payout' ? 'Approve payout' : 'Mark invoiced'}</Button>}
