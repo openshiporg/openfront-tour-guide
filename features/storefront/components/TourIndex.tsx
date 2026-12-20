@@ -3,8 +3,12 @@
 import { useState, type ReactNode } from 'react'
 
 export function TourIndex({ items }: { items: { id: string; kind: string; card: ReactNode }[] }) {
-  const [filter, setFilter] = useState('')
+  const [selected, setFilter] = useState('')
   const kinds = [...new Set(items.map(item => item.kind))]
+  // A refresh can remove the selected kind and even the filter controls.
+  // Reset before paint so the old selection cannot hide cards or revive later.
+  const filter = kinds.includes(selected) ? selected : ''
+  if (selected !== filter) setFilter(filter)
   return (
     <section className="frame collection" id="tours">
       <div className="collection-top">
