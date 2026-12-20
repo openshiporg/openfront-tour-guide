@@ -17,7 +17,8 @@ export function WaitlistEntryView() {
   const [error, setError] = React.useState('')
   const [busy, setBusy] = React.useState(false)
   const [confirmLeave, setConfirmLeave] = React.useState(false)
-  const leaveKey = React.useRef(crypto.randomUUID())
+  const leaveKeys = React.useRef(new Map<string, string>())
+  const pending = React.useRef(false)
   const currentLink = React.useRef<typeof link>(undefined)
   const load = React.useCallback(async (l: { entryId: string; token: string }) => {
     if (currentLink.current !== l) return
@@ -27,9 +28,15 @@ export function WaitlistEntryView() {
     if (r.ok) { setE(r.entry); setError('') } else setError('We could not open this waitlist entry. Check that you used the full link.')
   }, [])
   React.useEffect(() => {
-    const read = () => { const l = parseWaitlistHash(window.location.hash); currentLink.current = l; setLink(l); setConfirmLeave(false); setE(null); setError(''); if (l) void load(l) }
+    const read = () => {
+      const l = parseWaitlistHash(window.location.hash)
+      currentLink.current = l
+      pending.current = false
+      setBusy(false); setLink(l); setConfirmLeave(false); setE(null); setError('')
+      if (l) void load(l)
+    }
     read(); window.addEventListener('hashchange', read)
-    return () => window.removeEventListener('hashchange', read)
+    return () => { currentLink.current = undefined; window.removeEventListener('hashchange', read) }
   }, [load])
 
   if (link === undefined) return <p role="status" className="text-sm text-muted-foreground">Checking waitlist…</p>
@@ -42,14 +49,35 @@ export function WaitlistEntryView() {
     </div>
   ) : <p role="status" className="text-sm text-muted-foreground">Checking waitlist…</p>
 
-  const book = async () => {
-    setBusy(true); setError('')
-    try { const r = await claimWaitlistOffer(link.entryId, link.token); if (r.ok) router.push(`/checkout/${r.result.holdId}`); else { setError(r.error); await load(link) } } finally { setBusy(false) }
+  // The URL changes before hashchange runs. An earlier visit to the same
+  // entry must not own the new visit's navigation, errors or busy state.
+  const ownsView = () => {
+    const active = parseWaitlistHash(window.location.hash)
+    return currentLink.current === link && active?.entryId === link.entryId && active.token === link.token
   }
-  const leave = async () => {
+  const run = async (action: () => Promise<void>) => {
+    if (!ownsView() || pending.current) return
+    pending.current = true
     setBusy(true); setError('')
-    try { const r = await leaveWaitlist(link.entryId, link.token, leaveKey.current); if (r.ok) { setConfirmLeave(false); await load(link) } else setError(r.error) } finally { setBusy(false) }
+    try { await action() } catch {
+      if (ownsView()) setError('We could not confirm the change. Reopen your waitlist link to check your status.')
+    } finally {
+      if (ownsView()) { pending.current = false; setBusy(false) }
+    }
   }
+  const book = () => run(async () => {
+    const r = await claimWaitlistOffer(link.entryId, link.token)
+    if (!ownsView()) return
+    if (r.ok) router.push(`/checkout/${r.result.holdId}`)
+    else { setError(r.error); await load(link) }
+  })
+  const leave = () => run(async () => {
+    const key = leaveKeys.current.get(link.entryId) ?? crypto.randomUUID()
+    leaveKeys.current.set(link.entryId, key)
+    const r = await leaveWaitlist(link.entryId, link.token, key)
+    if (!ownsView()) return
+    if (r.ok) { setConfirmLeave(false); await load(link) } else setError(r.error)
+  })
   const open = e.status === 'waiting' || e.status === 'offered'
   return (
     <div className="space-y-4">
