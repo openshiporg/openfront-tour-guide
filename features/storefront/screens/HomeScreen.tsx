@@ -7,13 +7,16 @@ import { TourIndex } from '../components/TourIndex'
 import { BookingBar } from '../components/BookingBar'
 
 function meetingPoints(tours: any[]) {
-  const m = new Map<string, { name: string; address: string; instructions: string; mapLink: string; tours: any[] }>()
+  const m = new Map<string, { key: string; name: string; address: string; instructions: string; mapLink: string; tours: any[] }>()
   for (const t of tours) {
     const mp = t.meetingPoint
     if (!mp?.name) continue
-    const e = m.get(mp.name) || { name: mp.name, address: mp.address || '', instructions: mp.instructions || '', mapLink: mp.mapLink || '', tours: [] as any[] }
+    // The public catalog has no meeting point ID. A shared name alone does not imply the same directions.
+    const point = { name: mp.name, address: mp.address || '', instructions: mp.instructions || '', mapLink: mp.mapLink || '' }
+    const key = JSON.stringify(point)
+    const e = m.get(key) || { key, ...point, tours: [] as any[] }
     e.tours.push(t)
-    m.set(mp.name, e)
+    m.set(key, e)
   }
   return [...m.values()]
 }
@@ -68,7 +71,7 @@ export async function HomeScreen() {
     </>}
     {!!points.length && <section id="meet" className="frame">
       <h2>Meeting points</h2>
-      <ol>{points.map(p => <li key={p.name}>
+      <ol>{points.map(p => <li key={p.key}>
         <MapPin aria-hidden/><h3>{p.name}</h3><p>{p.address}</p>
         {p.instructions && <p>{p.instructions}</p>}
         {p.mapLink && <a href={p.mapLink} target="_blank" rel="noreferrer">Open map ↗</a>}
