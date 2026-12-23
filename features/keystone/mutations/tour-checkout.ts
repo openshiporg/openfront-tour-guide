@@ -262,30 +262,60 @@ export async function lookupBooking(_r: any, args: any, context: any) {
 // Money path shared by cancel, refund, departure cancellation and party changes. A refund is split across the booking's captured payments
 // (newest first, see allocateRefund), one Refund row per leg. Reserving happens under the departure lock, in the caller's transaction when
 // the refund is part of a bigger change (reserveRefund), and the provider calls happen after it commits (settleRefund).
-type RefundArgs = { bookingId: string; amount: number; reason: string; key: string; actorId: string | null; cancel?: boolean; approvalId?: string | null; requestedById?: string | null; approvalThresholdCents?: number; tenderOnly?: boolean };
+type RefundArgs = { bookingId: string; originDepartureId?: string; amount: number; reason: string; key: string; actorId: string | null; cancel?: boolean; approvalId?: string | null; requestedById?: string | null; approvalThresholdCents?: number; tenderOnly?: boolean };
 // Money already returned or on its way back on this booking (failed legs gave nothing back). The approval threshold is checked against
 // this plus the new refund, so splitting a large refund into small ones still needs a second manager.
 export async function refundedSoFar(db: any, bookingId: string) {
   const r = await db.refund.aggregate({ where: { orderId: bookingId, status: { not: 'failed' } }, _sum: { amount: true } });
-  return r._sum.amount || 0;
+  const b = await db.booking.findUnique({ where: { id: bookingId }, select: { tourSnapshot: true } });
+  return (r._sum.amount || 0) + (b?.tourSnapshot?.weatherCredit?.priorRefundCents ?? 0);
 }
 export async function issueRefund(prisma: any, a: RefundArgs) {
   const reservation = await prisma.$transaction(async (tx: any) => {
     const b = await tx.booking.findUnique({ where: { id: a.bookingId }, select: { departureId: true } });
-    await lockTransactionKey(tx, `departure:${b.departureId}`);
-    return reserveRefund(tx, a);
+    const lockedDepartureId = b?.departureId;
+    if (!lockedDepartureId) throw new Error('Booking departure not found');
+    await lockTransactionKey(tx, `departure:${lockedDepartureId}`);
+    return reserveRefund(tx, a, lockedDepartureId);
   }, { timeout: 20000 });
-  return settleRefund(prisma, a, reservation);
+  const result = await settleRefund(prisma, a, reservation);
+  if (result.status !== 'succeeded') {
+    const { status, amount, requested } = result;
+    throw Object.assign(new Error(refundNotDone(result)), { refundOutcome: { status, amount, requested } });
+  }
+  return result;
+}
+// Original payments keep their provider and collection links. Include any new
+// top-ups on this booking; the existing allocator still orders and caps every leg.
+export async function refundTenders(tx: any, booking: any) {
+  const inherited = booking.tourSnapshot?.weatherCredit?.paymentIds ?? [];
+  return tx.payment.findMany({ where: {
+    OR: [{ orderId: booking.id }, { id: { in: inherited } }],
+    status: { in: ['succeeded', 'partially_refunded'] },
+  } });
 }
 // Caller holds the booking's departure lock. A replay (same key) returns the legs already reserved and reserves nothing new.
-export async function reserveRefund(tx: any, a: RefundArgs) {
+export async function reserveRefund(tx: any, a: RefundArgs, lockedDepartureId: string) {
   const existing = await tx.refund.findMany({ where: { orderId: a.bookingId, ...legWhere(a.key) }, orderBy: { createdAt: 'asc' } });
   if (existing.length) return { legs: existing, replay: true };
   const live = await tx.booking.findUnique({ where: { id: a.bookingId } });
-  const payments = await tx.payment.findMany({ where: { orderId: live.id, status: { in: ['succeeded', 'partially_refunded'] } } });
+  // A move can commit between the probe and the lock. Only existing receipts may replay across a move.
+  // A bulk cancellation may already be stale when issueRefund first probes the booking.
+  if (!lockedDepartureId || !live || live.departureId !== lockedDepartureId ||
+      (a.originDepartureId !== undefined && a.originDepartureId !== lockedDepartureId)) {
+    throw new Error('Booking departure changed; reload before refunding');
+  }
+  // A stale request may have passed the staff/guest checks before the rebook committed.
+  if (live.creditUsedAt && !a.tenderOnly) throw new Error('Credit already used; refund the replacement booking');
+  if (live.rebookCreditHash) throw new Error('Rebooking credit already issued; reconcile before refunding');
+  if (await tx.refund.findFirst({ where: { orderId: live.id, status: { in: ['processing', 'unknown'] } } })) {
+    throw new Error('An earlier refund is unconfirmed. Reconcile it before starting another refund.');
+  }
+  const payments = await refundTenders(tx, live);
   if (!Number.isSafeInteger(a.amount) || a.amount < 0) throw new Error('Refund exceeds captured amount');
-  if (!payments.length) { if (a.amount === 0 || live.totalCents === 0 || live.channelId) return { legs: [], replay: false }; throw new Error('No captured payment to refund'); }
+  if (!payments.length) { if (a.amount === 0 || live.channelId) return { legs: [], replay: false }; throw new Error('No captured payment to refund'); }
   if (a.amount === 0) return { legs: [], replay: false };
+  if (!a.tenderOnly && a.amount > live.totalCents - live.refundedCents) throw new Error('Refund exceeds booking balance');
   const plan = allocateRefund(payments, a.amount);
   // The approval is consumed only after the lock, the replay check and amount validation, in this same transaction,
   // so a failed or replayed request never burns it.
@@ -299,58 +329,96 @@ export async function reserveRefund(tx: any, a: RefundArgs) {
     const payment = payments.find((x: any) => x.id === leg.paymentId);
     legs.push(await tx.refund.create({ data: { idempotencyKey: legKey(a.key, i), amount: leg.amount, currencyCode: payment.currencyCode, status: 'processing', reason: a.reason || 'Refund', paymentId: payment.id, orderId: live.id, requestedById: a.requestedById || a.actorId, approvedById } }));
   }
-  await audit(tx, a.actorId, 'refund.reserved', 'Refund', legs[0].id, null, { amount: a.amount, legs: legs.map((l: any) => ({ id: l.id, paymentId: l.paymentId, amount: l.amount })) }, a.reason, a.key);
+  await audit(tx, a.actorId, 'refund.reserved', 'Refund', legs[0].id, null, { amount: a.amount, cancel: !!a.cancel, tenderOnly: !!a.tenderOnly, legs: legs.map((l: any) => ({ id: l.id, paymentId: l.paymentId, amount: l.amount })) }, a.reason, a.key);
   return { legs, replay: false };
 }
-// Provider call per unsettled leg (cash and other operator tenders are returned by hand), then one transaction records the outcomes.
-// The booking's refunded total and status change only once every leg has succeeded; tenderOnly refunds (a party change already
-// lowered the booking total) touch only the payments.
+// Report only confirmed money. A failed or unknown sibling never erases a success.
+function refundSummary(rows: any[]) {
+  const requested = rows.reduce((n, row) => n + row.amount, 0);
+  const amount = rows.reduce((n, row) => n + (row.status === 'succeeded' ? row.amount : 0), 0);
+  const status = rows.every(row => row.status === 'succeeded') ? 'succeeded'
+    : rows.some(row => !['succeeded', 'failed'].includes(row.status)) ? 'unknown' : 'failed';
+  return { ...rows[0], amount, requested, status, legs: rows.length };
+}
+export function refundNotDone(result: { status: string; amount: number; requested: number; currencyCode?: string }) {
+  const progress = result.amount > 0
+    ? 'Partial refund: ' + (result.amount / 100).toFixed(2) + ' of ' + (result.requested / 100).toFixed(2) + ' ' + result.currencyCode + ' confirmed. '
+    : 'No refund amount confirmed for this request. ';
+  return progress + (result.status === 'failed' ? 'A refund leg failed. ' : 'A refund leg is unconfirmed. ')
+    + 'Check the booking and reconcile the outstanding amount. Do not resubmit.';
+}
+
+// Only the owner of a fresh reservation submits it. Replays are read-only, including
+// interrupted/unknown operations: reconciliation must establish the provider outcome.
 export async function settleRefund(prisma: any, a: RefundArgs, reservation: { legs: any[]; replay: boolean }) {
   const legs = reservation.legs;
-  const total = legs.reduce((n: number, l: any) => n + l.amount, 0);
-  const summary = (rows: any[]) => rows.length ? { ...rows[0], amount: rows.reduce((n: number, l: any) => n + l.amount, 0), status: rows.every((l: any) => l.status === 'succeeded') ? 'succeeded' : rows.some((l: any) => l.status === 'failed') ? 'failed' : 'unknown', legs: rows.length } : { status: 'succeeded', amount: 0, legs: 0 };
-  if (reservation.replay && legs.every((l: any) => l.status === 'succeeded')) return summary(legs);
+  if (reservation.replay) return refundSummary(legs);
   const outcomes = new Map<string, any>();
   for (const leg of legs) {
-    if (leg.status === 'succeeded') continue;
+    if (leg.status !== 'processing') continue;
     const payment = await prisma.payment.findUnique({ where: { id: leg.paymentId }, include: { paymentProvider: true } });
-    if (payment.paymentMethod === 'gift_card') { outcomes.set(leg.id, { status: 'succeeded', id: `giftcard:${leg.id}`, giftCardId: payment.data?.giftCardId }); continue; }
-    if (payment.paymentMethod === 'cash' || !payment.providerPaymentId) { outcomes.set(leg.id, { status: 'succeeded', id: `manual:${leg.id}` }); continue; }
+    if (payment.paymentMethod === 'gift_card' && payment.data?.giftCardId) { outcomes.set(leg.id, { status: 'succeeded', id: `giftcard:${leg.id}`, giftCardId: payment.data?.giftCardId }); continue; }
+    if (payment.paymentMethod === 'cash') { outcomes.set(leg.id, { status: 'succeeded', id: `manual:${leg.id}` }); continue; }
+    if (payment.paymentMethod === 'gift_card' || !payment.providerPaymentId) {
+      outcomes.set(leg.id, { status: 'unknown' }); continue;
+    }
     try {
       const prov = payment.paymentProvider || await provider(prisma);
       const result = await refundPayment({ provider: prov, paymentId: payment.providerPaymentId, amount: leg.amount, currency: leg.currencyCode, idempotencyKey: leg.idempotencyKey });
       outcomes.set(leg.id, { status: result.status === 'succeeded' ? 'succeeded' : result.status === 'failed' ? 'failed' : 'unknown', id: result.id || result.refundId });
     } catch { outcomes.set(leg.id, { status: 'unknown', id: '' }); }
   }
+  return recordRefundOutcomes(prisma, a, legs, outcomes);
+}
+
+// Internal accounting boundary only. No provider calls here. Count the delta of
+// successful transitions under the same lock as the refund/payment/gift writes.
+async function recordRefundOutcomes(prisma: any, a: RefundArgs, legs: any[], outcomes: Map<string, any>) {
   return prisma.$transaction(async (tx: any) => {
+    const probe = await tx.booking.findUnique({ where: { id: a.bookingId }, select: { departureId: true } });
+    await lockTransactionKey(tx, `departure:${probe.departureId}`);
     const b = await tx.booking.findUnique({ where: { id: a.bookingId } });
-    await lockTransactionKey(tx, `departure:${b.departureId}`);
-    let settled = true, newlySettled = false;
+    if (!b || b.departureId !== probe.departureId ||
+        (a.originDepartureId !== undefined && a.originDepartureId !== b.departureId)) {
+      throw new Error('Booking moved during refund; reconcile before continuing');
+    }
+    const rows: any[] = [];
+    let delta = 0;
     for (const leg of legs) {
       const current = await tx.refund.findUnique({ where: { id: leg.id } });
-      if (current.status === 'succeeded') continue;
-      const outcome = outcomes.get(leg.id) || { status: 'unknown', id: '' };
-      await tx.refund.update({ where: { id: leg.id }, data: { status: outcome.status, providerRefundId: outcome.id || '', processedAt: outcome.status === 'succeeded' ? new Date() : null } });
-      if (outcome.status !== 'succeeded') { settled = false; continue; }
-      newlySettled = true;
+      if (!current || current.orderId !== b.id || current.paymentId !== leg.paymentId || current.amount !== leg.amount ||
+          current.currencyCode !== b.currencyCode || current.idempotencyKey !== leg.idempotencyKey) throw new Error('Refund evidence changed');
+      const outcome = outcomes.get(leg.id);
+      if (current.status === 'succeeded' || current.status === 'failed' || !outcome) { rows.push(current); continue; }
+      if (!['processing', 'unknown'].includes(current.status) || !['succeeded', 'failed', 'unknown'].includes(outcome.status)) throw new Error('Unexpected refund status');
+      if (current.providerRefundId && outcome.id && current.providerRefundId !== outcome.id) throw new Error('Refund reference changed');
+      rows.push(await tx.refund.update({ where: { id: leg.id }, data: { status: outcome.status, providerRefundId: outcome.id || current.providerRefundId || '', processedAt: outcome.status === 'succeeded' ? new Date() : null } }));
+      if (outcome.status !== 'succeeded') continue;
+      delta += current.amount;
       if (outcome.giftCardId) await returnToCard(tx, { cardId: outcome.giftCardId, amount: leg.amount, key: `gift-return:${leg.id}`, booking: b, paymentId: leg.paymentId, reason: a.reason, actorId: a.actorId });
       const p = await tx.payment.findUnique({ where: { id: leg.paymentId } });
       const refunded = (p.refundedAmount || 0) + leg.amount;
       await tx.payment.update({ where: { id: p.id }, data: { refundedAmount: refunded, status: refunded >= p.amount ? 'refunded' : 'partially_refunded' } });
       if (p.paymentCollectionId) await tx.paymentCollection.update({ where: { id: p.paymentCollectionId }, data: { refundedAmount: { increment: leg.amount } } });
     }
-    if (settled && newlySettled && legs.length && !a.tenderOnly) await audit(tx, a.actorId, 'refund.succeeded', 'Refund', legs[0].id, null, { amount: total, legs: legs.map((l: any) => ({ id: l.id, status: outcomes.get(l.id)?.status || l.status })) }, a.reason, a.key);
-    if (!settled) await audit(tx, a.actorId, 'refund.unresolved', 'Refund', legs[0].id, null, { legs: legs.map((l: any) => ({ id: l.id, status: outcomes.get(l.id)?.status || l.status })) }, 'Reconcile with the provider before retrying', a.key);
-    else if (a.tenderOnly) { if (newlySettled) await audit(tx, a.actorId, 'refund.settled', 'Booking', b.id, null, { amount: total, legs: legs.length }, a.reason, a.key); }
-    else if (!legs.length || newlySettled) {
+    const result = refundSummary(rows);
+    const settled = result.status === 'succeeded';
+    const evidence = { amount: result.amount, requested: result.requested, delta, cancel: !!a.cancel, tenderOnly: !!a.tenderOnly,
+      legs: rows.map(row => ({ id: row.id, paymentId: row.paymentId, amount: row.amount, status: row.status })) };
+    if (!settled) await audit(tx, a.actorId, 'refund.unresolved', 'Refund', rows[0].id, null, evidence, 'Reconcile outstanding refund legs', a.key);
+    else if (delta && !a.tenderOnly) await audit(tx, a.actorId, 'refund.succeeded', 'Refund', rows[0].id, null, evidence, a.reason, a.key);
+    // Party changes already reduced the booking price in their own command.
+    if (a.tenderOnly) {
+      if (settled && delta) await audit(tx, a.actorId, 'refund.settled', 'Booking', b.id, null, evidence, a.reason, a.key);
+    } else if (!legs.length || delta) {
       // A reseller that collected the money holds no payment here: the refund is the reseller's to return, so the amount is credited
       // to the booking (refundedCents) and leaves the reseller statement, instead of the reseller being billed for a cancelled booking.
       const channelCredit = !legs.length && b.channelId ? Math.min(Math.max(a.amount, 0), b.totalCents - (b.refundedCents || 0)) : 0;
-      const refunded = (b.refundedCents || 0) + total + channelCredit;
+      const refunded = (b.refundedCents || 0) + delta + channelCredit;
       const data: any = { refundedCents: refunded };
-      if (a.cancel) { data.status = refunded >= b.totalCents && b.totalCents > 0 ? 'refunded' : 'cancelled'; data.seats = 0; if (b.totalCents === 0) data.status = 'cancelled'; }
+      if (settled && a.cancel) { data.status = refunded >= b.totalCents && b.totalCents > 0 ? 'refunded' : 'cancelled'; data.seats = 0; if (b.totalCents === 0) data.status = 'cancelled'; }
       // A partial refund is money only (refundedCents): the booking keeps its operational status, so its seats stay counted and the guest can still check in or cancel.
-      else if (refunded > 0 && refunded >= b.totalCents) data.status = 'refunded';
+      else if (settled && refunded > 0 && refunded >= b.totalCents) data.status = 'refunded';
       if (data.status && data.status !== b.status) assertMove('booking', b.status, data.status);
       await tx.booking.update({ where: { id: b.id }, data });
       // The guest is out (cancelled or fully refunded): the promo use is given back, and the seats go back on sale and to the waitlist.
@@ -359,14 +427,11 @@ export async function settleRefund(prisma: any, a: RefundArgs, reservation: { le
         for (const r of used) { await tx.promoRedemption.update({ where: { id: r.id }, data: { status: 'released' } }); await tx.promoCode.updateMany({ where: { id: r.promoCodeId, usedCount: { gt: 0 } }, data: { usedCount: { decrement: 1 } } }); }
         await refreshDepartureStatus(tx, b.departureId); await promoteWaitlist(tx, b.departureId, a.actorId);
       }
-      await audit(tx, a.actorId, a.cancel ? 'booking.cancelled' : 'booking.refunded', 'Booking', b.id, { status: b.status, refundedCents: b.refundedCents }, data, a.reason, a.key);
+      await audit(tx, a.actorId, settled && a.cancel ? 'booking.cancelled' : 'booking.refunded', 'Booking', b.id, { status: b.status, refundedCents: b.refundedCents }, data, a.reason, a.key);
     }
-    return summary(legs.length ? await tx.refund.findMany({ where: { id: { in: legs.map((l: any) => l.id) } }, orderBy: { createdAt: 'asc' } }) : []);
+    return result;
   }, { timeout: 20000 });
 }
-const refundNotDone = (status: string) => status === 'failed'
-  ? 'The card processor refused this refund. Nothing was refunded and the booking is unchanged.'
-  : 'The card processor has not confirmed this refund yet. The booking is unchanged; press again to retry the same refund.';
 export async function cancelMyBooking(_r: any, args: any, context: any) {
   const booking = await context.prisma.booking.findUnique({ where: { bookingRef: String(args.bookingRef || '').trim().toUpperCase() }, include: { departure: true } });
   if (!booking || norm(booking.guestEmail) !== norm(args.email)) throw userFacingError(new Error('Booking not found'));
@@ -388,9 +453,9 @@ export async function cancelMyBooking(_r: any, args: any, context: any) {
   if (booking.departure.startAt.getTime() - (booking.departure.bookingCutoffMinutes ?? 0) * 60000 <= Date.now()) throw userFacingError(new Error('Online cancellation closed before the start. Contact the operator.'));
   const refundable = booking.totalCents - booking.refundedCents;
   const amount = refundPolicyAmount(refundable, booking.policySnapshot?.rules || [], (booking.departure.startAt.getTime() - Date.now()) / 3600000);
-  // One key per booking: pressing Cancel again after a card-processor error retries the same refund instead of starting a second one.
-  const result: any = await issueRefund(context.prisma, { bookingId: booking.id, amount, reason: 'Guest cancellation per policy', key: `cancel:${booking.id}`, actorId: null, cancel: true });
-  if (result.status !== 'succeeded') throw userFacingError(new Error(refundNotDone(result.status)));
+  // A repeated cancellation reads the recorded outcome without resubmitting it.
+  try { await issueRefund(context.prisma, { bookingId: booking.id, amount, reason: 'Guest cancellation per policy', key: `cancel:${booking.id}`, actorId: null, cancel: true }); }
+  catch (error) { throw userFacingError(error); }
   return bookingView(context.prisma, booking);
 }
 // Whether a booking reference exists at all (no guest details), so an unknown /bookings/<ref> can be a real 404.
@@ -408,14 +473,13 @@ async function refundBookingInner(_r: any, args: any, context: any) {
   if (!booking || !LIVE.includes(booking.status)) throw new Error('Booking cannot be refunded');
   const settings = await context.prisma.storeSettings.findFirst();
   if (!i.reason?.trim()) throw new Error('Reason required');
-  // A refund the card processor didn't confirm is retried with its own key, never replaced by a second one.
+  // Show the existing outcome without dispatching any unresolved leg again.
   const unsettled = await context.prisma.refund.findFirst({ where: { orderId: booking.id, status: { in: ['processing', 'unknown'] }, idempotencyKey: { startsWith: 'refund:' } }, orderBy: { createdAt: 'asc' }, select: { idempotencyKey: true } });
   if (unsettled) {
     const key = unsettled.idempotencyKey.replace(/~\d+$/, '');
     const legs = await context.prisma.refund.findMany({ where: { orderId: booking.id, ...legWhere(key) }, orderBy: { createdAt: 'asc' } });
-    const retried: any = await settleRefund(context.prisma, { bookingId: booking.id, amount: 0, reason: i.reason, key, actorId: user.id, cancel: !!i.cancelBooking }, { legs, replay: true });
-    if (retried.status !== 'succeeded') throw new Error(refundNotDone(retried.status));
-    throw new Error(`An earlier refund of ${(retried.amount / 100).toFixed(2)} on this booking was still unconfirmed; it has now gone through. Check the booking before refunding again.`);
+    if (!legs.length) throw new Error('Refund evidence missing; reconcile before continuing');
+    throw new Error(refundNotDone(refundSummary(legs)));
   }
   const priorLegs = await context.prisma.refund.findMany({ where: { orderId: booking.id, ...legWhere(`refund:${args.idempotencyKey}`) }, select: { amount: true } });
   const refusal = refundRequestRefusal(i.amountCents, !!i.cancelBooking, priorLegs);
@@ -435,9 +499,8 @@ async function refundBookingInner(_r: any, args: any, context: any) {
     }
   }
   const result: any = await issueRefund(context.prisma, { bookingId: booking.id, amount: i.amountCents, reason: i.reason, key: `refund:${args.idempotencyKey}`, actorId: user.id, cancel: !!i.cancelBooking, approvalId, approvalThresholdCents: settings?.refundApprovalThresholdCents ?? 10000 });
-  if (result.status !== 'succeeded') throw new Error(refundNotDone(result.status));
   const refund = await context.prisma.refund.findUnique({ where: { idempotencyKey: `refund:${args.idempotencyKey}` } });
-  return { bookingRef: booking.bookingRef, refundId: refund?.id || null };
+  return { bookingRef: booking.bookingRef, refundId: refund?.id || null, refundedCents: result.amount };
 }
 
 export async function cancelDeparture(_r: any, args: any, context: any) {
@@ -467,18 +530,66 @@ export async function cancelDepartureCore(prisma: any, actorId: string, i: any, 
     return (await tx.booking.findMany({ where: { departureId: d.id, status: { in: ['confirmed', 'checked_in', 'partially_refunded'] } }, select: { id: true } })).map((b: any) => b.id);
   }, { timeout: 20000 });
   const credits: { bookingRef: string; token: string }[] = [];
+  // Departure cancellation has committed. Isolate each booking; never retry a refund here.
+  const results: {
+    bookingId: string; bookingRef: string; currencyCode: string | null;
+    status: 'cancelled' | 'credit' | 'failed' | 'unknown' | 'unverified';
+    confirmedCents: number | null; requestedCents: number | null;
+  }[] = [];
   for (const id of ids) {
-    const b = await prisma.booking.findUnique({ where: { id } });
-    if (i.offerCredit && b.channelId == null) {
-      const token = derivedToken('rebook', b.id);
-      await prisma.booking.update({ where: { id }, data: { status: 'cancelled', seats: 0, rebookCreditHash: hashToken(token) } });
-      await prisma.$transaction(async (tx: any) => { await audit(tx, actorId, 'booking.credit_offered', 'Booking', id, null, { creditCents: b.totalCents - b.refundedCents }, i.reason); });
-      credits.push({ bookingRef: b.bookingRef, token });
-    } else {
-      await issueRefund(prisma, { bookingId: id, amount: b.totalCents - b.refundedCents, reason: `Departure ${i.reason} cancellation`, key: `depcancel:${i.departureId}:${id}`, actorId: actorId, cancel: true });
+    let bookingRef = id, currencyCode: string | null = null;
+    const key = `depcancel:${i.departureId}:${id}`;
+    try {
+      const b = await prisma.booking.findUnique({ where: { id } });
+      if (!b || b.departureId !== i.departureId || !['confirmed', 'checked_in', 'partially_refunded'].includes(b.status)) throw new Error('Booking changed');
+      bookingRef = b.bookingRef;
+      currencyCode = b.currencyCode;
+      if (i.offerCredit && b.channelId == null) {
+        const credit = await prisma.$transaction(async (tx: any) => {
+          await lockTransactionKey(tx, `departure:${i.departureId}`);
+          const live = await tx.booking.findUnique({ where: { id } });
+          if (!live || live.departureId !== i.departureId || live.channelId != null || live.creditUsedAt || live.rebookCreditHash ||
+              !['confirmed', 'checked_in', 'partially_refunded'].includes(live.status)) throw new Error('Booking changed');
+          // Preserve the exact cancellation group's read-only replay, including terminal failures.
+          if (await tx.refund.findFirst({ where: { orderId: id, ...legWhere(key) } })) return null;
+          // Any other workflow may still return money. Never fall through to a fresh refund here.
+          if (await tx.refund.findFirst({ where: { orderId: id, status: { in: ['processing', 'unknown'] } } })) {
+            return { blocked: true as const };
+          }
+          const token = derivedToken('rebook', live.id);
+          await tx.booking.update({ where: { id }, data: { status: 'cancelled', seats: 0, rebookCreditHash: hashToken(token) } });
+          await audit(tx, actorId, 'booking.credit_offered', 'Booking', id, null, { creditCents: live.totalCents - live.refundedCents }, i.reason);
+          return { blocked: false as const, token };
+        });
+        if (credit?.blocked) {
+          results.push({ bookingId: id, bookingRef, currencyCode, status: 'unknown', confirmedCents: null, requestedCents: null });
+          continue;
+        }
+        if (credit) {
+          credits.push({ bookingRef, token: credit.token });
+          results.push({ bookingId: id, bookingRef, currencyCode, status: 'credit', confirmedCents: 0, requestedCents: 0 });
+          continue;
+        }
+      }
+      const result = await issueRefund(prisma, { bookingId: id, originDepartureId: i.departureId, amount: b.totalCents - b.refundedCents, reason: `Departure ${i.reason} cancellation`, key, actorId, cancel: true });
+      // A reseller adjustment or zero-balance cancellation has no confirmed payment legs.
+      results.push({ bookingId: id, bookingRef, currencyCode, status: 'cancelled', confirmedCents: result.amount, requestedCents: result.requested });
+    } catch (error) {
+      const group = error instanceof Error && 'refundOutcome' in error
+        ? error.refundOutcome as { status: 'failed' | 'unknown'; amount: number; requested: number } : null;
+      // A read/reservation/commit error is not evidence that no money moved.
+      results.push({ bookingId: id, bookingRef, currencyCode, status: group?.status ?? 'unverified',
+        confirmedCents: group?.amount ?? null, requestedCents: group?.requested ?? null });
     }
   }
-  return { cancelledBookings: ids.length, credits };
+  const unresolved = results.filter(row => row.status !== 'cancelled' && row.status !== 'credit');
+  const confirmedByCurrency: Record<string, number> = {};
+  for (const row of results) {
+    if (row.currencyCode && row.confirmedCents != null && row.confirmedCents > 0) {
+      confirmedByCurrency[row.currencyCode] = (confirmedByCurrency[row.currencyCode] ?? 0) + row.confirmedCents;
+    }
+  }
+  return { cancelledBookings: results.length - unresolved.length, credits, results, unresolved, confirmedByCurrency };
 }
 export async function rebookWithCredit(_r: any, args: any, context: any) {
   const i = args.input;

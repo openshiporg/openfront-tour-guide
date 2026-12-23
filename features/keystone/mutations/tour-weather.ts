@@ -1,6 +1,6 @@
 import { command, audit, authorize, occupancyNumbers, derivedToken, userFacingError } from '../lib/tour-command';
 import { placeHold } from './tour-catalog';
-import { confirmBooking, newBooking } from './tour-checkout';
+import { confirmBooking, newBooking, refundTenders, refundedSoFar } from './tour-checkout';
 import { closeWaitlist } from './tour-waitlist';
 
 const PENDING = ['confirmed', 'checked_in', 'partially_refunded'];
@@ -47,10 +47,11 @@ async function rebookCore(args: any, context: any) {
   const i = args.input;
   const probe = await context.prisma.booking.findUnique({ where: { id: i.bookingId }, select: { departureId: true } });
   if (!probe) throw new Error('Booking not found');
-  return command(context, args.idempotencyKey, 'rebookWeatherBooking', { bookingId: i.bookingId, departureId: i.departureId }, [`departure:${i.departureId}`, `departure:${probe.departureId}`], (tx: any) => rebookInTx(tx, user.id, i, args.idempotencyKey));
+  return command(context, args.idempotencyKey, 'rebookWeatherBooking', { bookingId: i.bookingId, departureId: i.departureId }, [`departure:${i.departureId}`, `departure:${probe.departureId}`], (tx: any) => rebookInTx(tx, user.id, i, args.idempotencyKey, probe.departureId));
 }
-async function rebookInTx(tx: any, actorId: string, i: any, requestKey: string) {
+async function rebookInTx(tx: any, actorId: string, i: any, requestKey: string, lockedDepartureId: string) {
   const old = await tx.booking.findUnique({ where: { id: i.bookingId }, include: { lines: true, participants: true, departure: true } });
+  if (!old || old.departureId !== lockedDepartureId) throw new Error('Booking changed; reload before rebooking');
   if (!old.departure || old.departure.status !== 'weather_cancelled') throw new Error('Only bookings on a weather-cancelled departure can be rebooked here');
   if (!PENDING.includes(old.status) || old.creditUsedAt) throw new Error('This booking has already been resolved');
   if (old.channelId) throw new Error('Reseller bookings are re-planned with the reseller; use the refund instead');
@@ -66,9 +67,30 @@ async function rebookInTx(tx: any, actorId: string, i: any, requestKey: string) 
     const f = (c: number) => `$${(c / 100).toFixed(2)}`;
     throw new Error(`That departure costs ${f(quote.totalCents)} but the guest paid ${f(credit)}. Pick a departure at the same price or refund instead`);
   }
+  // Preserve original tender ownership and the cumulative approval basis. Only the
+  // locked, server-priced rebook can write this snapshot; never accept guest IDs.
+  if (quote.currencyCode !== old.currencyCode) throw new Error('Rebooking requires the same currency');
+  const payments = await refundTenders(tx, old);
+  const paymentIds = payments.map((p: any) => p.id);
+  if (await tx.refund.findFirst({ where: { paymentId: { in: paymentIds }, status: { in: ['processing', 'unknown'] } } }) ||
+      await tx.partyChange.findFirst({ where: { bookingId: old.id, status: 'pending_payment' } })) {
+    throw new Error('Resolve outstanding refunds or party changes before rebooking');
+  }
+  const available = payments.reduce((n: number, p: any) => n + p.amount - (p.refundedAmount ?? 0), 0);
+  if (available !== credit || payments.some((p: any) => p.currencyCode !== old.currencyCode)) {
+    throw new Error('Reconcile the captured balance before rebooking');
+  }
+  // Do not let a missing provider reference silently become a manual refund.
+  for (const payment of payments) {
+    if (payment.paymentMethod === 'cash') continue;
+    if (payment.paymentMethod === 'gift_card' ? !payment.data?.giftCardId : !payment.providerPaymentId) {
+      throw new Error('Reconcile the original payment reference before rebooking');
+    }
+  }
+  const weatherCredit = { paymentIds, priorRefundCents: await refundedSoFar(tx, old.id) };
   const row = await tx.inventoryHold.findUnique({ where: { id: hold.holdId } });
   const participants = old.participants.map((p: any) => ({ fullName: p.fullName, age: p.age, email: p.email, dietary: p.dietary, medicalNotes: p.medicalNotes, snapshot: p.ticketTypeSnapshot }));
-  const booking = await newBooking(tx, { quote: { ...quote, totalCents: 0, discountCents: quote.subtotalCents + quote.addOnsCents + quote.taxCents }, lead: { name: old.guestName, email: old.guestEmail, phone: old.guestPhone, specialRequests: old.specialRequests, pickupLocation: old.pickupLocation }, participants, source: old.source, holdId: row.id, status: 'pending_payment' });
+  const booking = await newBooking(tx, { quote: { ...quote, tour: { ...quote.tour, weatherCredit } }, lead: { name: old.guestName, email: old.guestEmail, phone: old.guestPhone, specialRequests: old.specialRequests, pickupLocation: old.pickupLocation }, participants, source: old.source, holdId: row.id, status: 'pending_payment' });
   const confirmed = await confirmBooking(tx, booking.id, actorId, `weather-rebook:${old.id}`);
   if (!confirmed) throw new Error('Not enough seats on that departure');
   const moved = await tx.booking.updateMany({ where: { id: old.id, creditUsedAt: null, status: { in: PENDING } }, data: { status: 'cancelled', seats: 0, creditUsedAt: new Date() } });

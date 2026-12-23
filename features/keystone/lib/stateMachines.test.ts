@@ -3,10 +3,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MACHINES, canTransition, assertMove, terminalStates, type MachineName } from './stateMachines';
 const read = (f: string) => readFileSync(new URL(`../models/${f}.ts`, import.meta.url), 'utf8');
-// The state([...]) list of the field declared on the given list (the text between `export const <List> =` and the next export).
+// Read the field from its list declaration, not a later list or the access wrapper.
 const declared = (file: string, list: string, field: string) => {
-  const src = read(file); const i = src.indexOf(`export const ${list} =`); const j = src.indexOf('\nexport const', i + 10);
-  const body = src.slice(i, j < 0 ? undefined : j); const m = new RegExp(`${field}: state\\(\\[([^\\]]*)\\]`).exec(body);
+  const src = read(file);
+  const participant = file === 'waivers' && list === 'Participant';
+  if (participant) {
+    assert.equal(src.match(/^export const Participant = .*$/m)?.[0], 'export const Participant = { ...Participant0, access: { ...(Participant0 as any).access, filter: { query: scopedQuery(false) } } } as typeof Participant0;');
+  }
+  const i = src.indexOf(participant ? 'const Participant0 = domainList(' : `export const ${list} =`);
+  assert.ok(i >= 0, `${list}: declaration missing`);
+  const j = src.indexOf(participant ? '\n' : '\nexport const', i + 10);
+  const body = src.slice(i, j < 0 ? undefined : j);
+  const m = new RegExp(`${field}: state\\(\\[([^\\]]*)\\]`).exec(body);
   return m ? [...m[1].matchAll(/'([a-z_]+)'/g)].map(x => x[1]) : [];
 };
 const selected = (file: string) => { const src = read(file); const i = src.indexOf('status: select'); const j = src.indexOf(']', i); return [...src.slice(i, j).matchAll(/value: "([a-z_]+)"/g)].map(x => x[1]); };

@@ -6,7 +6,7 @@ import { planTicketLines, partyTotals, settleChange, seatsOf, type TicketLine, t
 import { legWhere } from '../lib/tour-tender';
 import { createPayment, getPaymentStatus, cancelPayment } from '../utils/paymentProviderAdapter';
 import { getPublicPaymentProviderConfig } from '../utils/paymentProviderConfig';
-import { reserveRefund, settleRefund, issueRefund, refreshDepartureStatus, refundedSoFar } from './tour-checkout';
+import { refundNotDone, reserveRefund, settleRefund, issueRefund, refreshDepartureStatus, refundedSoFar } from './tour-checkout';
 import { load, stage } from './tour-self-service';
 import { promoteWaitlist } from './tour-waitlist';
 
@@ -115,10 +115,12 @@ async function provider(db: any) {
   if (!p) throw new Error('Card payments are not set up. Contact the operator');
   return p;
 }
-async function settleByKey(db: any, bookingId: string, key: string, actorId: string | null, reason: string) {
-  const legs = await db.refund.findMany({ where: { orderId: bookingId, ...legWhere(key) }, orderBy: { createdAt: 'asc' } });
-  if (!legs.length) return null;
-  return settleRefund(db, { bookingId, amount: 0, reason, key, actorId, tenderOnly: true }, { legs, replay: true });
+async function settleByKey(db: any, bookingId: string, key: string, actorId: string | null, reason: string, fresh?: Awaited<ReturnType<typeof reserveRefund>>) {
+  const reservation = fresh ?? { legs: await db.refund.findMany({ where: { orderId: bookingId, ...legWhere(key) }, orderBy: { createdAt: 'asc' } }), replay: true };
+  if (!reservation.legs.length) throw new Error('Party changed. Refund evidence missing; reconcile before continuing.');
+  const result = await settleRefund(db, { bookingId, amount: 0, reason, key, actorId, tenderOnly: true }, reservation);
+  if (result.status !== 'succeeded') throw new Error('Party changed. ' + refundNotDone(result));
+  return result;
 }
 
 // ---------- guest (manage link) ----------
@@ -146,6 +148,7 @@ export async function changeParty(_r: any, args: any, context: any) {
     guestGuard(b0);
     await dropUnpaid(db, b0.id, `changeParty:${args.idempotencyKey}`);
     const pr = await pricing(db, await bookingFor(db, b0.id));
+    let fresh: Awaited<ReturnType<typeof reserveRefund>> | undefined;
     const result: any = await command(context, args.idempotencyKey, 'changeParty', { bookingId: b0.id, input: args.input }, [`departure:${b0.departureId}`], async (tx: any) => {
       const b = await bookingFor(tx, b0.id); guestGuard(b);
       const open = await tx.partyChange.findFirst({ where: { bookingId: b.id, status: 'pending_payment' } });
@@ -163,12 +166,12 @@ export async function changeParty(_r: any, args: any, context: any) {
       }
       const change = await tx.partyChange.create({ data: { bookingId: b.id, source: 'guest', status: 'applied', plan: P, differenceCents: P.differenceCents, refundCents: P.refundCents, keptCents: P.keptCents, currencyCode: b.currencyCode, reason, requestKey: `changeParty:${args.idempotencyKey}` } });
       await applyPlan(tx, b, P, null, 'booking.party_changed', reason, args.idempotencyKey);
-      if (P.refundCents > 0) await reserveRefund(tx, { bookingId: b.id, amount: P.refundCents, reason: `${reason}: difference refunded under the published policy`, key: `party-change:${change.id}`, actorId: null, tenderOnly: true });
+      if (P.refundCents > 0) fresh = await reserveRefund(tx, { bookingId: b.id, amount: P.refundCents, reason: `${reason}: difference refunded under the published policy`, key: `party-change:${change.id}`, actorId: null, tenderOnly: true }, b0.departureId);
       return { changeId: change.id, status: 'applied', refundCents: P.refundCents, keptCents: P.keptCents, currencyCode: b.currencyCode };
     });
     if (result.status === 'applied' && result.refundCents > 0) {
-      const r: any = await settleByKey(db, b0.id, `party-change:${result.changeId}`, null, 'Guest changed the party via manage link');
-      return { ...result, refundStatus: r?.status || 'succeeded' };
+      const r: any = await settleByKey(db, b0.id, `party-change:${result.changeId}`, null, 'Guest changed the party via manage link', fresh);
+      return { ...result, refundStatus: r.status };
     }
     if (result.status === 'pending_payment') return { ...result, ...(await paymentFor(db, result.changeId, b0)) };
     return result;
@@ -320,6 +323,7 @@ export async function changeBookingParty(_r: any, args: any, context: any) {
         approvalId = match?.id;
       }
     }
+    let fresh: Awaited<ReturnType<typeof reserveRefund>> | undefined;
     const result: any = await command(context, args.idempotencyKey, 'changeBookingParty', { bookingId: b0.id, keep: i.keep, add: i.add, reason }, [`departure:${b0.departureId}`], async (tx: any) => {
       const b = await bookingFor(tx, b0.id); staffGuard(b);
       if (await tx.partyChange.findFirst({ where: { bookingId: b.id, status: 'pending_payment', expiresAt: { gt: new Date() } } })) throw new Error('The guest is paying for a change right now. Try again in a few minutes');
@@ -330,12 +334,12 @@ export async function changeBookingParty(_r: any, args: any, context: any) {
       if (P.collectCents > 0) await tx.payment.create({ data: { idempotencyKey: `party-change:${change.id}`, amount: P.collectCents, currencyCode: b.currencyCode, status: 'succeeded', paymentMethod: 'cash', orderId: b.id, processedAt: new Date(), processedById: user.id, isSplitPayment: true, notes: 'Party change difference, collected by operator', data: { partyChangeId: change.id } } });
       await applyPlan(tx, b, P, user.id, 'booking.party_changed', reason, args.idempotencyKey);
       // The approval (if any) is consumed here, in the same transaction as the change.
-      if (P.refundCents > 0) await reserveRefund(tx, { bookingId: b.id, amount: P.refundCents, reason, key: `party-change:${change.id}`, actorId: user.id, approvalId, approvalThresholdCents: P.refundThresholdCents, tenderOnly: true });
+      if (P.refundCents > 0) fresh = await reserveRefund(tx, { bookingId: b.id, amount: P.refundCents, reason, key: `party-change:${change.id}`, actorId: user.id, approvalId, approvalThresholdCents: P.refundThresholdCents, tenderOnly: true }, b0.departureId);
       return { changeId: change.id, bookingRef: b.bookingRef, status: 'applied', seats: P.seats, totalCents: P.totals.totalCents, collectCents: P.collectCents, refundCents: P.refundCents, currencyCode: b.currencyCode };
     });
     if (result.refundCents > 0) {
-      const r: any = await settleByKey(context.prisma, b0.id, `party-change:${result.changeId}`, user.id, reason);
-      return { ...result, refundStatus: r?.status || 'succeeded' };
+      const r: any = await settleByKey(context.prisma, b0.id, `party-change:${result.changeId}`, user.id, reason, fresh);
+      return { ...result, refundStatus: r.status };
     }
     return result;
   } catch (e) {

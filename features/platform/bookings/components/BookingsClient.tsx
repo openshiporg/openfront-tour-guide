@@ -52,7 +52,14 @@ export function BookingsClient({ rows, total, search, counts, active, thresholdC
     const cents = Math.round(Number(amount || (b.totalCents - b.refundedCents) / 100) * 100)
     try {
       const r = await refundAction(b.id, cents, reason, cancel)
-      if (r.success) { setAmount(''); setReason(''); setNotice(`Refunded ${money(cents, b.currencyCode)} on ${b.bookingRef}`); router.refresh(); return }
+      if (r.success) {
+        const receipt = (r.data as any)?.refundBooking
+        setAmount(''); setReason('')
+        setNotice(receipt?.refundId && receipt.refundedCents > 0
+          ? `Refunded ${money(receipt.refundedCents, b.currencyCode)} on ${b.bookingRef}`
+          : 'No payment refund recorded. Check the booking and any reseller credit.')
+        router.refresh(); return
+      }
       if (/over the approval threshold/.test(r.error || '')) {
         // Over the threshold: file (or find) the approval request for this exact booking, amount and reason; no ids to paste.
         const req = await requestApprovalAction(b.id, cents, reason.trim())
@@ -61,6 +68,7 @@ export function BookingsClient({ rows, total, search, counts, active, thresholdC
         else setError(req.error || 'Could not request approval')
         router.refresh(); return
       }
+      if (r.error?.startsWith('Partial refund:')) { setAmount(''); router.refresh() }
       setError(r.error || 'Refund failed')
     } catch { setError('Refund failed') }
   }

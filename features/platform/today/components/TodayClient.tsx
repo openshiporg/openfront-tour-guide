@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { StatusLabel } from '../../components/StatusLabel'
-import { timeIn } from '../../lib/format'
+import { money, timeIn } from '../../lib/format'
 import { Input } from '@/components/ui/input'
 import { weatherCancelAction } from '@/features/platform/weather/actions/weather'
 import { cancelDepartureAction, completeDepartureAction, resizeDepartureAction } from '../actions/today'
@@ -16,11 +16,24 @@ export function TodayClient({ departures }: { departures: any[] }) {
   const [busy, setBusy] = React.useState<string | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const cancel = async (id: string, reason: string) => {
-    setBusy(id); setError(null)
-    const result = await cancelDepartureAction(id, reason)
-    setBusy(null)
-    if (!result.success) setError(result.error || 'Could not cancel')
-    else router.refresh()
+    setBusy(id); setError(null); setNotice(null)
+    const uncertain = 'Cancellation result unavailable. Check the departure and bookings before taking further action.'
+    try {
+      const result = await cancelDepartureAction(id, reason)
+      const batch = result.success ? (result.data as any)?.cancelDeparture : null
+      if (!Array.isArray(batch?.unresolved) || !Array.isArray(batch.results) || !Number.isSafeInteger(batch.cancelledBookings)
+        || batch.cancelledBookings + batch.unresolved.length !== batch.results.length || !batch.confirmedByCurrency) {
+        setError(uncertain); return
+      }
+      const totals = Object.entries(batch.confirmedByCurrency as Record<string, number>).map(([unit, cents]) => money(cents, unit) + ' ' + unit)
+      const summary = 'Departure cancelled. Bookings cancelled this batch: ' + batch.cancelledBookings + ' of ' + batch.results.length + '.'
+        + (totals.length ? ' Confirmed refunds for these requests: ' + totals.join(', ') + '.' : '')
+      if (batch.unresolved.length) {
+        const details = batch.unresolved.map((row: any) => row.bookingRef + ' (' + row.status + '): ' +
+          (row.confirmedCents == null ? 'amount unverified' : money(row.confirmedCents, row.currencyCode) + ' of ' + money(row.requestedCents, row.currencyCode) + ' ' + row.currencyCode + ' confirmed'))
+        setError(summary + ' Unresolved: ' + details.join('; ') + '. Reconcile before further action. Do not resubmit.')
+      } else setNotice(summary)
+    } catch { setError(uncertain) } finally { setBusy(null); router.refresh() }
   }
   const [weatherReason, setWeatherReason] = React.useState<Record<string, string>>({})
   const [capacity, setCapacity] = React.useState<Record<string, string>>({})
@@ -29,7 +42,7 @@ export function TodayClient({ departures }: { departures: any[] }) {
     setBusy(id); setError(null); setNotice(null)
     try { const r = await work(); if (!r.success) setError(r.error || fallback); else { setNotice(done); router.refresh() } } catch { setError(fallback) } finally { setBusy(null) }
   }
-  if (!departures.length) return <p className="p-4 text-sm text-muted-foreground">No departures today.</p>
+  if (!departures.length && !error && !notice) return <p className="p-4 text-sm text-muted-foreground">No departures today.</p>
   return (
     <div className="space-y-3 p-4">
       {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
@@ -70,7 +83,7 @@ export function TodayClient({ departures }: { departures: any[] }) {
                 <Popover>
                   <PopoverTrigger asChild><Button size="sm" variant="outline" disabled={busy === d.id}>Cancel departure</Button></PopoverTrigger>
                   <PopoverContent className="w-64 space-y-2">
-                    <p className="text-sm">Operator cancel refunds every booking under its policy. Weather cancel lets you rebook or fully refund each guest on the Weather page. Guests are not notified: contact them yourself.</p>
+                    <p className="text-sm">Operator cancel attempts refunds. Check the result for any unresolved bookings. Weather cancel lets you rebook or fully refund each guest on the Weather page. Guests are not notified: contact them yourself.</p>
                     <Input aria-label="Weather reason" placeholder="Weather reason (required)" value={weatherReason[d.id] || ''} onChange={(e) => setWeatherReason({ ...weatherReason, [d.id]: e.target.value })} />
                     <Button size="sm" className="w-full" disabled={(weatherReason[d.id] || '').trim().length < 3} onClick={() => run(d.id, () => weatherCancelAction(d.id, weatherReason[d.id].trim()), 'Could not weather-cancel', 'Weather cancelled: contact each guest, then rebook or refund on the Weather page')}>Weather cancel</Button>
                     <Button size="sm" variant="outline" className="w-full" onClick={() => cancel(d.id, 'operator')}>Operator cancel</Button>

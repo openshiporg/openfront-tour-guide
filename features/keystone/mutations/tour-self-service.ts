@@ -3,6 +3,7 @@ import { command, audit, authorize, manageToken, occupancyNumbers, userFacingErr
 import { applyPricingRules } from '../lib/tour-pricing';
 import { refundPolicyAmount } from '../lib/tour-money';
 import { manageLinkPath, describePolicy, samePrice, selfServiceWindow } from '../lib/tour-self-service';
+import { legWhere } from '../lib/tour-tender';
 import { issueRefund, refreshDepartureStatus } from './tour-checkout';
 import { promoteWaitlist } from './tour-waitlist';
 
@@ -109,14 +110,14 @@ export async function cancelManagedBooking(_r: any, args: any, context: any) {
     const db = context.prisma, b = await load(db, args);
     const key = `selfcancel:${b.id}`;
     const done = await db.auditEvent.findFirst({ where: { action: 'booking.cancelled', targetId: b.id, requestId: key }, select: { id: true } });
-    if (done) return { bookingRef: b.bookingRef, status: (await db.booking.findUnique({ where: { id: b.id } })).status, refundCents: (await db.refund.findUnique({ where: { idempotencyKey: key } }))?.amount || 0, replay: true };
+    if (done) return { bookingRef: b.bookingRef, status: (await db.booking.findUnique({ where: { id: b.id } })).status, refundCents: (await db.refund.aggregate({ where: { orderId: b.id, ...legWhere(key), status: 'succeeded' }, _sum: { amount: true } }))._sum.amount || 0, replay: true };
     const st = stage(b, selfServiceWindow(b.departure.startAt, b.departure.bookingCutoffMinutes));
     if (!st.can) throw new Error(st.why);
     const amount = refundPolicyAmount(b.totalCents - b.refundedCents, b.policySnapshot?.rules || [], (b.departure.startAt.getTime() - Date.now()) / 3600000);
     const share = b.totalCents ? Math.round(amount * 100 / (b.totalCents - b.refundedCents || 1)) : 0;
-    await issueRefund(db, { bookingId: b.id, amount, reason: `Guest cancelled via manage link under the published policy (${share}% refunded)`, key, actorId: null, cancel: true });
+    const result = await issueRefund(db, { bookingId: b.id, amount, reason: `Guest cancelled via manage link under the published policy (${share}% refunded)`, key, actorId: null, cancel: true });
     const after = await db.booking.findUnique({ where: { id: b.id } });
-    return { bookingRef: b.bookingRef, status: after.status, refundCents: amount, replay: false };
+    return { bookingRef: b.bookingRef, status: after.status, refundCents: result.amount, replay: false };
   } catch (e) { throw userFacingError(e); }
 }
 
@@ -146,6 +147,10 @@ async function moveInTx(tx: any, b0: any, targetId: string, o: { actorId: string
     if (b0.departure.startAt.getTime() <= Date.now()) throw new Error('This departure has started. It can no longer be moved');
   }
   if (old.departureId !== b0.departureId) throw new Error('This booking has already been changed');
+  // Both departures are locked. Do not move a booking out from under an unsettled departure cancellation.
+  if (await tx.refund.findFirst({ where: { orderId: old.id, ...legWhere(`depcancel:${old.departureId}:${old.id}`), status: { in: ['processing', 'unknown'] } } })) {
+    throw new Error('Departure cancellation refund is unconfirmed; reconcile before moving this booking');
+  }
   const target = await tx.departure.findUnique({ where: { id: targetId }, include: { tour: true } });
   if (!target || target.tourId !== b0.departure.tourId) throw new Error('Choose a departure of the same tour');
   if (target.tour.status !== 'active' || !OPEN_FOR_SALE.includes(target.status) || !selfServiceWindow(target.startAt, target.bookingCutoffMinutes).open) throw new Error('That departure is not open for booking');

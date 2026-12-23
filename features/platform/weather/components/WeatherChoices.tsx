@@ -27,12 +27,19 @@ export function WeatherChoices({ departures, thresholdCents, canRefund }: { depa
     const reason = `Weather cancellation: ${d.reason || 'weather'}`.slice(0, 500)
     try {
       const r: any = await refundAction(b.id, b.balanceCents, reason, true)
-      if (r.success) { setMessage({ kind: 'ok', text: `Refunded ${money(b.balanceCents, b.currencyCode)} to ${b.guestName} (${b.bookingRef})` }); router.refresh(); return }
+      if (r.success) {
+        const receipt = r.data?.refundBooking
+        setMessage({ kind: 'ok', text: receipt?.refundId && receipt.refundedCents > 0
+          ? `Refunded ${money(receipt.refundedCents, b.currencyCode)} to ${b.guestName} (${b.bookingRef})`
+          : 'No payment refund recorded. Check the booking and any reseller credit.' })
+        router.refresh(); return
+      }
       if (/over the approval threshold/.test(r.error || '')) {
         const req: any = await requestApprovalAction(b.id, b.balanceCents, reason)
         setMessage(req.success ? { kind: 'ok', text: `Approval requested for ${money(b.balanceCents, b.currencyCode)} on ${b.bookingRef}. Another manager approves it under Bookings, then press Full refund again.` } : { kind: 'error', text: req.error || 'Could not request approval' })
         return
       }
+      if (r.error?.startsWith('Partial refund:')) router.refresh()
       setMessage({ kind: 'error', text: r.error || 'Refund failed' })
     } catch { setMessage({ kind: 'error', text: 'Refund failed' }) } finally { setBusy(null) }
   }
