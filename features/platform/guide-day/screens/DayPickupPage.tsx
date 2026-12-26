@@ -7,11 +7,13 @@ import { loadOperatorZone } from '@/features/platform/lib/operator-zone'
 
 const PRINT_CSS = `@media print { [data-slot="sidebar"], [data-slot="sidebar-gap"], [data-sidebar], header, .no-print { display: none !important } [data-slot="sidebar-wrapper"] { display: block !important } .print-sheet { padding: 0 !important; color: #000 } .print-sheet li { break-inside: avoid } .print-departure { break-after: page } .print-departure:last-child { break-after: auto } }`
 const shift = (day: string, by: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10) }
+// A real calendar day: 2026-13-45 has no date at all, and 2026-02-31 would roll over to 3 March.
+const isDay = (value: string) => { const d = new Date(`${value}T12:00:00Z`); return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value }
 
 export async function DayPickupPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const zone = await loadOperatorZone()
   const { day: asked } = await searchParams
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(asked || '') ? (asked as string) : dayKey(new Date())
+  const day = isDay(asked || '') ? (asked as string) : dayKey(new Date())
   const sheet = await getDayPickupSheet(day)
   const crumbs = [{ type: 'link' as const, label: 'Dashboard', href: '/dashboard' }, { type: 'page' as const, label: 'Pickup sheet for the day' }]
   return (
@@ -25,7 +27,7 @@ export async function DayPickupPage({ searchParams }: { searchParams: Promise<{ 
         </div>
         {!sheet ? <p role="alert" className="text-sm text-rose-600">The pickup sheet could not be loaded.</p> : (
           <>
-            <div><h2 className="text-lg font-semibold">{dayIn(`${day}T12:00:00Z`)}</h2><p className="text-sm text-muted-foreground" data-day-total>{sheet.departures.length} departure{sheet.departures.length === 1 ? '' : 's'} · {sheet.totalGuests} guest{sheet.totalGuests === 1 ? '' : 's'}</p></div>
+            <div><h2 className="text-lg font-semibold">{dayIn(`${day}T12:00:00Z`, 'UTC')}</h2><p className="text-sm text-muted-foreground" data-day-total>{sheet.departures.length} departure{sheet.departures.length === 1 ? '' : 's'} · {sheet.totalGuests} guest{sheet.totalGuests === 1 ? '' : 's'}</p></div>
             {sheet.departures.map((d) => (
               <section key={d.id} className="print-departure space-y-3 border-t pt-3" aria-label={`${timeIn(d.startAt)} ${d.tourName}`} data-departure={d.id}>
                 <div className="min-w-0"><h3 className="break-words text-base font-semibold">{timeIn(d.startAt)} · {d.tourName}</h3><p className="text-sm text-muted-foreground">{d.totalGuests} guest{d.totalGuests === 1 ? '' : 's'}{d.guides.length ? ` · Guides: ${d.guides.join(', ')}` : ''}</p>
