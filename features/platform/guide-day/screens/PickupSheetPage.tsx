@@ -5,8 +5,8 @@ import { getPickupSheet } from '../actions/guideDay'
 import { PrintButton } from '../components/PrintButton'
 import { loadOperatorZone } from '@/features/platform/lib/operator-zone'
 
-// Print: hide the app chrome (sidebar, header, floating pager and the controls) and leave the sheet in black on white.
-const PRINT_CSS = `@media print { [data-slot="sidebar"], [data-slot="sidebar-gap"], [data-sidebar], header, .no-print { display: none !important } [data-slot="sidebar-wrapper"] { display: block !important } .print-sheet { padding: 0 !important; color: #000 } .print-sheet li { break-inside: avoid } }`
+// Print: hide the app chrome (sidebar, header, floating pager, assistant button and the controls) and leave the sheet in black on white, whatever the theme.
+const PRINT_CSS = `@media print { [data-slot="sidebar"], [data-slot="sidebar-gap"], [data-sidebar], [data-assistant-floating], header, .no-print { display: none !important } [data-slot="sidebar-wrapper"] { display: block !important } html { color-scheme: light !important } body, [data-slot="sidebar-wrapper"], [data-slot="sidebar-inset"] { background: #fff !important } .print-sheet { padding: 0 !important; color: #000 } .print-sheet * { color: #000 !important } .print-sheet li { break-inside: avoid } }`
 
 export async function PickupSheetPage({ searchParams }: { searchParams: Promise<{ departure?: string }> }) {
   const zone = await loadOperatorZone()

@@ -5,7 +5,7 @@ import { getDayPickupSheet } from '../actions/guideDay'
 import { PrintButton } from '../components/PrintButton'
 import { loadOperatorZone } from '@/features/platform/lib/operator-zone'
 
-const PRINT_CSS = `@media print { [data-slot="sidebar"], [data-slot="sidebar-gap"], [data-sidebar], header, .no-print { display: none !important } [data-slot="sidebar-wrapper"] { display: block !important } .print-sheet { padding: 0 !important; color: #000 } .print-sheet li { break-inside: avoid } .print-departure { break-after: page } .print-departure:last-child { break-after: auto } }`
+const PRINT_CSS = `@media print { [data-slot="sidebar"], [data-slot="sidebar-gap"], [data-sidebar], [data-assistant-floating], header, .no-print { display: none !important } [data-slot="sidebar-wrapper"] { display: block !important } html { color-scheme: light !important } body, [data-slot="sidebar-wrapper"], [data-slot="sidebar-inset"] { background: #fff !important } .print-sheet { padding: 0 !important; color: #000 } .print-sheet * { color: #000 !important } .print-sheet li { break-inside: avoid } .print-departure { break-after: page } .print-departure:last-child { break-after: auto } }`
 const shift = (day: string, by: number) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + by); return d.toISOString().slice(0, 10) }
 // A real calendar day: 2026-13-45 has no date at all, and 2026-02-31 would roll over to 3 March.
 const isDay = (value: string) => { const d = new Date(`${value}T12:00:00Z`); return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value }
